@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced LRC Editor</title>
+    
+    <style>
+        /* --- CSS Dasar --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #1e1e1e; /* Dark Mode Background */
+            color: #ecf0f1;
+        }
+
+        #app {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Toolbar Styling */
+        .toolbar {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #2c3e50;
+            border-radius: 8px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap; /* Agar responsif di layar kecil */
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        /* Input File Styling */
+        input[type="file"] {
+            font-size: 0.9em;
+            color: #bdc3c7;
+        }
+
+        /* Button Styling */
+        button {
+            cursor: pointer;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        #btn-play-pause {
+            background-color: #3498db;
+            color: white;
+        }
+        #btn-play-pause:hover { background-color: #2980b9; }
+
+        /* Tombol Split Utama */
+        .btn-split {
+            background-color: #e74c3c;
+            color: white;
+            font-size: 1em;
+            margin-left: auto; /* Dorong ke kanan */
+        }
+        .btn-split:active { transform: scale(0.98); }
+
+        /* Area Waveform */
+        #waveform-container {
+            margin-bottom: 20px;
+            background: #000;
+            border-radius: 8px;
+            height: 128px; /* Pastikan tinggi konsisten */
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        /* Area List Lirik */
+        #lyrics-container {
+            height: 400px;
+            background: #252525;
+            padding: 10px;
+            border-radius: 8px;
+            overflow-y: auto;
+            border: 1px solid #444;
+        }
+
+        /* Item Lirik (yang akan di-render JS) */
+        .lyric-item {
+            transition: background 0.2s;
+        }
+        .lyric-item:hover {
+            background-color: #333 !important;
+        }
+        /* Scrollbar Styling (Opsional, agar lebih cantik di Chrome) */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e1e1e; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #777; }
+    </style>
+
+    <script type="importmap">
+    {
+    "imports": {
+        "wavesurfer.js": "./src/vendor/wavesurfer.esm.js",
+        "wavesurfer.js/dist/plugins/regions.esm.js": "./src/vendor/regions.esm.js"
+    }
+    }
+    </script>
+</head>
+<body>
+
+    <div id="app">
+        <div class="toolbar">
+            <div style="display: flex; flex-direction: column;">
+                <label style="font-size: 0.8em; color: #aaa;">1. Audio File</label>
+                <input type="file" id="audio-upload" accept="audio/*">
+            </div>
+
+            <div style="display: flex; flex-direction: column;">
+                <label style="font-size: 0.8em; color: #aaa;">2. Lyrics File (.txt)</label>
+                <input type="file" id="lyrics-upload" accept=".txt">
+            </div>
+
+            <button id="btn-play-pause">Play / Pause</button>
+
+            <button id="btn-split" class="btn-split">SPLIT (Space)</button>
+        </div>
+
+        <div id="waveform-container"></div>
+
+        <div id="lyrics-container">
+            <p style="color: #666; text-align: center; margin-top: 20px;">
+                Belum ada lirik. Silakan unggah file .txt
+            </p>
+        </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+
+</body>
+</html>
