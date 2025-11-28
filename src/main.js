@@ -3,6 +3,7 @@ import { AudioManager } from './core/AudioManager.js';
 import { LyricsManager } from './core/LyricsManager.js';
 import { SyncEngine } from './core/SyncEngine.js';
 import { HistoryManager } from './core/HistoryManager.js';
+import { WordSyncEditor } from './core/WordSyncEditor.js';
 import { downloadLRC } from './utils/exporters.js';
 
 // 1. INISIALISASI
@@ -10,6 +11,12 @@ const audioManager = new AudioManager('#waveform-container');
 const lyricsManager = new LyricsManager('#lyrics-container');
 const syncEngine = new SyncEngine(audioManager, lyricsManager);
 const historyManager = new HistoryManager(lyricsManager, audioManager);
+
+// Init Editor Modal (Focus Mode)
+const wordSyncEditor = new WordSyncEditor('#word-editor-modal', audioManager, lyricsManager);
+
+// Variabel Global file audio mentah
+let rawAudioFile = null; 
 
 // 2. DOM ELEMENTS
 const uploadAudio = document.getElementById('audio-upload');
@@ -19,12 +26,10 @@ const btnDownload = document.getElementById('btn-download');
 const btnReset = document.getElementById('btn-reset');
 const zoomSlider = document.getElementById('zoom-slider');
 const speedSelect = document.getElementById('speed-select');
-
-// DOM Elements: Offset Controls (Dideklarasikan SEKALI saja di sini)
 const btnOffsetMinus = document.getElementById('btn-offset-minus');
 const btnOffsetPlus = document.getElementById('btn-offset-plus');
 
-// DOM Elements: Marking Buttons
+// Marking Buttons
 const btnMarkIn = document.getElementById('btn-mark-in');
 const btnMarkOut = document.getElementById('btn-mark-out');
 
@@ -32,11 +37,15 @@ const btnMarkOut = document.getElementById('btn-mark-out');
 // 3. EVENT LISTENERS
 
 // --- A. Uploads ---
+
 uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
+        rawAudioFile = file; 
         audioManager.loadAudioFile(file);
-        setTimeout(() => { // Restore regions
+        
+        // Restore Regions
+        setTimeout(() => { 
             const saved = lyricsManager.lyrics;
             if (saved.length > 0) {
                 audioManager.clearAllRegions(); 
@@ -53,7 +62,7 @@ uploadLyrics.addEventListener('change', (e) => {
     if (file) {
         const reader = new FileReader();
         reader.onload = (event) => {
-            historyManager.pushState(); 
+            historyManager.pushState();
             lyricsManager.loadLyricsFromText(event.target.result);
             lyricsManager.saveToStorage();
         };
@@ -63,13 +72,12 @@ uploadLyrics.addEventListener('change', (e) => {
 
 // --- B. Click Actions ---
 
-// Play Button
 btnPlay.addEventListener('click', () => { 
     audioManager.playPause(); 
     btnPlay.blur(); 
 });
 
-// Helper Marking (In & Out)
+// Helper Marking Wrappers
 const doMarkIn = () => {
     historyManager.pushState();
     syncEngine.markIn(); 
@@ -78,19 +86,13 @@ const doMarkIn = () => {
 
 const doMarkOut = () => {
     historyManager.pushState();
-    syncEngine.markOut();
+    syncEngine.markOut(); 
     lyricsManager.saveToStorage();
 };
 
-// Listeners Tombol UI
-if (btnMarkIn) {
-    btnMarkIn.addEventListener('click', () => { doMarkIn(); btnMarkIn.blur(); });
-}
-if (btnMarkOut) {
-    btnMarkOut.addEventListener('click', () => { doMarkOut(); btnMarkOut.blur(); });
-}
+if (btnMarkIn) btnMarkIn.addEventListener('click', () => { doMarkIn(); btnMarkIn.blur(); });
+if (btnMarkOut) btnMarkOut.addEventListener('click', () => { doMarkOut(); btnMarkOut.blur(); });
 
-// Download Button
 btnDownload.addEventListener('click', () => {
     const data = lyricsManager.lyrics;
     if (!data || data.length === 0) return alert("Belum ada lirik!");
@@ -98,9 +100,20 @@ btnDownload.addEventListener('click', () => {
 });
 
 
-// --- C. KEYBOARD SHORTCUTS ---
+// --- C. KEYBOARD SHORTCUTS (DENGAN SECURITY CHECK) ---
 document.addEventListener('keydown', (e) => {
+    // 1. SAFETY CHECK INPUT: Abaikan jika mengetik di input manual
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+    // 2. SAFETY CHECK MODAL (PENTING!):
+    // Jika Modal Word Editor sedang terbuka, STOP proses di sini.
+    // Jangan biarkan shortcut utama (Spasi/I/O) bocor.
+    const wordModal = document.getElementById('word-editor-modal');
+    if (wordModal && wordModal.style.display !== 'none') {
+        return; 
+    }
+
+    // --- Shortcut Utama ---
 
     // Spasi: Play/Pause
     if (e.code === 'Space') {
@@ -156,8 +169,6 @@ if (btnReset) {
     });
 }
 
-// Global Offset Logic
-// PERBAIKAN DI SINI: Kita hapus deklarasi const btnOffset... karena sudah ada di atas
 function applyGlobalOffset(offset) {
     if (confirm(`Geser semua waktu ${offset > 0 ? 'MAJU' : 'MUNDUR'} ${Math.abs(offset)}s?`)) {
         historyManager.pushState();
@@ -166,14 +177,28 @@ function applyGlobalOffset(offset) {
         lyricsManager.saveToStorage();
     }
 }
-
-// Kita pakai variabel yang sudah dideklarasikan di bagian 2 (DOM ELEMENTS)
 if (btnOffsetMinus) btnOffsetMinus.addEventListener('click', () => { applyGlobalOffset(-0.5); btnOffsetMinus.blur(); });
 if (btnOffsetPlus) btnOffsetPlus.addEventListener('click', () => { applyGlobalOffset(0.5); btnOffsetPlus.blur(); });
 
 
 // 4. CALLBACKS & WIRING
 
+// Focus Mode Trigger (Double Click)
+const lyricsContainer = document.getElementById('lyrics-container');
+lyricsContainer.addEventListener('dblclick', (e) => {
+    const item = e.target.closest('.lyric-item');
+    if (item) {
+        const index = parseInt(item.dataset.index);
+        if (rawAudioFile) {
+            historyManager.pushState(); 
+            wordSyncEditor.open(index, rawAudioFile);
+        } else {
+            alert("Mohon upload file audio terlebih dahulu.");
+        }
+    }
+});
+
+// Callbacks Lainnya
 lyricsManager.onDelete((id) => {
     historyManager.pushState();
     audioManager.removeRegion(id);
@@ -204,7 +229,6 @@ audioManager.onTimeUpdate((time) => {
     }
 });
 
-// Auto-Resync
 audioManager.onSeek((time) => {
     syncEngine.resyncIndex(time);
 });
@@ -212,5 +236,5 @@ audioManager.onSeek((time) => {
 // 5. STARTUP
 if (lyricsManager.loadFromStorage()) console.log("Sesi dikembalikan.");
 
-window.app = { audioManager, lyricsManager, syncEngine, historyManager };
-console.log('App Ready: v2.4 (Fix Variable Redeclaration)');
+window.app = { audioManager, lyricsManager, syncEngine, historyManager, wordSyncEditor };
+console.log('App Ready: v3.1 (Shortcut Safety Fix)');

@@ -33,19 +33,10 @@
         #btn-download { background-color: #27ae60; }
         #btn-reset { background-color: #7f8c8d; }
         
-        /* TOMBOL MARKING BARU */
+        /* Marking Buttons */
         .btn-mark-group { display: flex; gap: 2px; margin-left: auto; }
-        
-        #btn-mark-out {
-            background-color: #8e44ad; /* Ungu */
-            border-top-right-radius: 0; border-bottom-right-radius: 0;
-            padding: 10px 20px; font-size: 1em;
-        }
-        #btn-mark-in {
-            background-color: #e74c3c; /* Merah */
-            border-top-left-radius: 0; border-bottom-left-radius: 0;
-            padding: 10px 24px; font-size: 1em; letter-spacing: 1px;
-        }
+        #btn-mark-out { background-color: #8e44ad; padding: 10px 20px; font-size: 1em; border-radius: 4px 0 0 4px; }
+        #btn-mark-in { background-color: #e74c3c; padding: 10px 24px; font-size: 1em; letter-spacing: 1px; border-radius: 0 4px 4px 0; }
 
         /* Controls */
         input[type="range"] { cursor: pointer; accent-color: #3498db; }
@@ -58,6 +49,7 @@
         ::-webkit-scrollbar { width: 10px; }
         ::-webkit-scrollbar-track { background: #1e1e1e; }
         ::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
+
     </style>
 
     <script type="importmap">
@@ -122,9 +114,52 @@
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #666;">
                 <p>Silakan unggah Audio & File Lirik (.txt).</p>
                 <p style="font-size: 0.9em; margin-top: 10px;">Shortcut: <b>Spasi</b> (Play), <b>i</b> (Mark In), <b>o</b> (Mark Out)</p>
+                <p style="font-size: 0.9em; color: #3498db;">Tip: <b>Double Click</b> baris lirik untuk edit kata.</p>
             </div>
         </div>
     </div>
+
+    <div id="word-editor-modal" style="
+        display: none; 
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.85); z-index: 1000;
+        align-items: center; justify-content: center;
+    ">
+        <div style="
+            background: #2c3e50; padding: 25px; border-radius: 10px;
+            width: 80%; max-width: 800px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column; gap: 20px;
+        ">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px;">
+                <h3 style="margin: 0; color: #3498db;">Word Timing Editor (Focus Mode)</h3>
+                <button id="btn-close-modal" style="background: #c0392b; padding: 5px 10px; font-size: 0.8em;">✕ Close</button>
+            </div>
+
+            <div id="word-editor-text" style="
+                font-size: 1.8em; text-align: center; padding: 20px;
+                font-weight: bold; letter-spacing: 1px; line-height: 1.5;
+            ">
+                </div>
+
+            <div id="word-waveform" style="
+                height: 100px; background: #000; border-radius: 5px;
+                border: 1px solid #555; overflow: hidden;
+            "></div>
+
+            <div style="text-align: center; font-size: 0.9em; color: #95a5a6;">
+                Tekan <b>Spasi</b> untuk Play/Pause. <br>
+                <b>Tahan</b> tombol <b>Panah Bawah (↓)</b> saat kata diucapkan untuk menandai durasi.
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button id="btn-save-words" style="background: #27ae60; width: 100%; justify-content: center; padding: 12px;">
+                    💾 Simpan Perubahan Kata
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script type="module" src="./src/main.js"></script>
+
 </body>
 </html>

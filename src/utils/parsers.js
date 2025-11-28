@@ -2,27 +2,36 @@
 
 /**
  * Mengubah string teks mentah menjadi array objek lirik.
- * @param {string} rawText - Teks dari file .txt
- * @returns {Array} - Array of objects { id, text, startTime, endTime }
+ * Support: Line Level & Word Level (Prepared)
  */
 export function parseLyrics(rawText) {
     if (!rawText) return [];
 
-    // Pisahkan berdasarkan baris baru (support Windows \r\n dan Unix \n)
     const lines = rawText.split(/\r?\n/);
 
     return lines
         .map((line, index) => {
             const cleanLine = line.trim();
-            // Abaikan baris kosong
             if (!cleanLine) return null;
 
+            // 1. Pecah kalimat menjadi array kata berdasarkan spasi (support spasi ganda)
+            const wordsRaw = cleanLine.split(/\s+/);
+            
+            // 2. Buat struktur objek untuk setiap kata
+            // UPDATE: Kita siapkan slot startTime dan endTime untuk fitur Karaoke Kata
+            const wordsObjects = wordsRaw.map(w => ({
+                text: w,
+                startTime: null, // Waktu mulai kata
+                endTime: null    // Waktu selesai kata
+            }));
+
             return {
-                id: `lyric-${index}`, // ID unik untuk setiap baris
+                id: `lyric-${index}`,
                 text: cleanLine,
-                startTime: null,      // Belum ada waktu (menunggu Split)
-                endTime: null
+                startTime: null,
+                endTime: null,
+                words: wordsObjects // Array kata tersimpan di sini
             };
         })
-        .filter(item => item !== null); // Hapus yang null (baris kosong)
+        .filter(item => item !== null);
 }
