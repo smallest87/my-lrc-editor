@@ -9,7 +9,6 @@ export class SyncEngine {
 
     // Fungsi utama yang dipanggil saat tombol SPLIT / Spasi ditekan
     split() {
-        // 1. Cek apakah audio sedang main & lirik sudah ada
         const currentTime = this.audio.getCurrentTime();
         const totalLyrics = this.lyrics.lyrics.length;
 
@@ -18,34 +17,27 @@ export class SyncEngine {
             return;
         }
 
-        // 2. Logika Pemindahan Baris
+        // Jika belum mulai, set ke 0
         if (this.currentIndex === -1) {
-            // KASUS A: Baru Mulai (Baris Pertama)
             this.currentIndex = 0;
             this.setStartTime(0, currentTime);
-            
         } else {
-            // KASUS B: Pindah dari baris lama ke baris baru
-            
-            // a. Tutup baris yang sedang aktif (Mark Out)
+            // Tutup baris lama
             this.setEndTime(this.currentIndex, currentTime);
-            
-            // b. Buat visual Region di Waveform untuk baris yang baru selesai
             this.createRegionForLyric(this.currentIndex);
 
-            // c. Pindah ke baris berikutnya
+            // Pindah ke baris berikutnya
             this.currentIndex++;
 
-            // d. Buka baris baru (Mark In) - jika masih ada lirik
+            // Buka baris baru jika masih ada
             if (this.currentIndex < totalLyrics) {
                 this.setStartTime(this.currentIndex, currentTime);
             } else {
                 console.log("Lirik habis!");
-                // Opsional: Pause audio jika lirik habis
             }
         }
 
-        // 3. Update Tampilan (Highlight baris aktif)
+        // Update UI Highlight
         this.lyrics.highlightActiveLine(this.currentIndex);
     }
 
@@ -55,8 +47,6 @@ export class SyncEngine {
         const lyric = this.lyrics.getLyric(index);
         if (lyric) {
             lyric.startTime = time;
-            console.log(`Baris ${index + 1} Mulai: ${time.toFixed(2)}`);
-            // Update teks waktu di UI Lirik (akan kita buat methodnya nanti)
             this.lyrics.updateTimeDisplay(index); 
         }
     }
@@ -65,7 +55,6 @@ export class SyncEngine {
         const lyric = this.lyrics.getLyric(index);
         if (lyric) {
             lyric.endTime = time;
-            console.log(`Baris ${index + 1} Selesai: ${time.toFixed(2)}`);
             this.lyrics.updateTimeDisplay(index);
         }
     }
@@ -73,8 +62,60 @@ export class SyncEngine {
     createRegionForLyric(index) {
         const lyric = this.lyrics.getLyric(index);
         if (lyric && lyric.startTime !== null && lyric.endTime !== null) {
-            // Panggil AudioManager untuk gambar kotak di waveform
             this.audio.addRegion(lyric.startTime, lyric.endTime, lyric.id);
+        }
+    }
+
+    /**
+     * BARU: Reset posisi index lirik agar sesuai dengan waktu audio saat ini.
+     * Dipanggil saat user melakukan "Seek" (klik mundur/maju di waveform).
+     */
+    resyncIndex(time) {
+        const allLyrics = this.lyrics.lyrics;
+        let foundIndex = -1;
+
+        // Cari lirik terakhir yang sudah pernah dimulai sebelum waktu ini
+        for (let i = 0; i < allLyrics.length; i++) {
+            const lyric = allLyrics[i];
+            // Jika lirik punya startTime dan startTime-nya sebelum waktu sekarang
+            if (lyric.startTime !== null && lyric.startTime <= time) {
+                foundIndex = i;
+            }
+        }
+
+        // Logic Penentuan:
+        // Jika ketemu lirik di detik ini, kita harus cek apakah dia sudah selesai atau belum.
+        if (foundIndex !== -1) {
+            const lyric = allLyrics[foundIndex];
+            
+            // Jika lirik ini sudah punya EndTime dan EndTime-nya juga sudah lewat...
+            // Berarti lirik ini sudah selesai. Kita harus siap di lirik BERIKUTNYA.
+            if (lyric.endTime !== null && lyric.endTime <= time) {
+                this.currentIndex = foundIndex + 1;
+            } else {
+                // Jika lirik ini belum punya EndTime, atau EndTime-nya di masa depan...
+                // Berarti kita sedang berada "di dalam" lirik ini.
+                this.currentIndex = foundIndex;
+            }
+        } else {
+            // Jika tidak ada lirik sebelum detik ini, berarti kita kembali ke awal
+            this.currentIndex = -1;
+        }
+
+        // Safety check agar tidak overflow
+        if (this.currentIndex >= allLyrics.length) {
+            this.currentIndex = allLyrics.length;
+        }
+
+        console.log(`Auto-Resync: Kursor di ${time.toFixed(2)}s. Index lirik aktif diset ke: ${this.currentIndex}`);
+        
+        // Update highlight UI agar user tahu posisinya
+        // Jika -1, matikan highlight. Jika >= length, biarkan.
+        if (this.currentIndex >= 0 && this.currentIndex < allLyrics.length) {
+            this.lyrics.activeIndex = this.currentIndex;
+            this.lyrics.highlightActiveLine(this.currentIndex);
+        } else {
+            this.lyrics.highlightActiveLine(-1);
         }
     }
 }

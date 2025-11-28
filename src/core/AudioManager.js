@@ -54,9 +54,26 @@ export class AudioManager {
         if (this.wavesurfer) this.wavesurfer.setTime(seconds);
     }
 
+    /**
+     * Listener waktu realtime (untuk Preview Karaoke)
+     */
     onTimeUpdate(callback) {
         if (!this.wavesurfer) return;
         this.wavesurfer.on('timeupdate', (currentTime) => callback(currentTime));
+    }
+
+    /**
+     * BARU: Listener Interaksi User (Klik/Geser Waveform)
+     * Digunakan untuk Auto-Resync index lirik
+     */
+    onSeek(callback) {
+        if (!this.wavesurfer) return;
+        // Event 'interaction' dipicu saat user klik atau drag di waveform
+        this.wavesurfer.on('interaction', (newTime) => {
+            // Kita ambil waktu terbaru yang valid
+            const time = this.getCurrentTime();
+            callback(time);
+        });
     }
 
     // --- REGION MANAGEMENT ---
@@ -93,9 +110,6 @@ export class AudioManager {
         this.regions.clearRegions();
     }
 
-    /**
-     * BARU: Menggeser semua region sekaligus (Global Offset)
-     */
     shiftAllRegions(offset) {
         if (!this.regions) return;
         this.regions.getRegions().forEach(region => {
