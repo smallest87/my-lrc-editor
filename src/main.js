@@ -6,7 +6,7 @@ import { SyncEngine } from './core/SyncEngine.js';
 import { downloadLRC } from './utils/exporters.js';
 
 // =========================================
-// 1. INISIALISASI CORE
+// 1. INISIALISASI
 // =========================================
 const audioManager = new AudioManager('#waveform-container');
 const lyricsManager = new LyricsManager('#lyrics-container');
@@ -20,9 +20,8 @@ const uploadLyrics = document.getElementById('lyrics-upload');
 const btnPlay = document.getElementById('btn-play-pause');
 const btnSplit = document.getElementById('btn-split');
 const btnDownload = document.getElementById('btn-download');
-const btnReset = document.getElementById('btn-reset'); // Tombol Reset Baru
+const btnReset = document.getElementById('btn-reset');
 
-// Controls
 const zoomSlider = document.getElementById('zoom-slider');
 const speedSelect = document.getElementById('speed-select');
 
@@ -74,20 +73,17 @@ btnDownload.addEventListener('click', () => {
 });
 
 // D. Zoom & Speed
-zoomSlider.addEventListener('input', (e) => {
-    audioManager.setZoom(e.target.value);
-});
-
+zoomSlider.addEventListener('input', (e) => audioManager.setZoom(e.target.value));
 speedSelect.addEventListener('change', (e) => {
     audioManager.setPlaybackSpeed(e.target.value);
     speedSelect.blur();
 });
 
 // =========================================
-// 4. LOGIKA KOREKSI (BARU)
+// 4. LOGIKA KOREKSI & NAVIGASI
 // =========================================
 
-// A. Tombol RESET ALL
+// A. Reset All
 if (btnReset) {
     btnReset.addEventListener('click', () => {
         if (confirm('Yakin ingin mereset semua marking?')) {
@@ -99,17 +95,21 @@ if (btnReset) {
     });
 }
 
-// B. Tombol HAPUS PER BARIS (X)
+// B. Hapus Per Baris
 lyricsManager.onDelete((id) => {
-    // 1. Hapus kotak di waveform
     audioManager.removeRegion(id);
-    // 2. Kosongkan waktu di list lirik
     lyricsManager.resetLyricTime(id);
+});
+
+// C. BARU: Navigasi (Klik Teks Lirik -> Lompat Audio)
+lyricsManager.onLyricClick((time) => {
+    audioManager.seekToTime(time);
+    console.log(`Navigasi ke detik: ${time}`);
 });
 
 
 // =========================================
-// 5. SYNC LOGIC (WAVEFORM -> LYRICS)
+// 5. SYNC LOGIC
 // =========================================
 audioManager.onRegionChange((id, start, end) => {
     lyricsManager.updateLyricById(id, start, end);
@@ -117,4 +117,4 @@ audioManager.onRegionChange((id, start, end) => {
 
 // Debugging
 window.app = { audioManager, lyricsManager, syncEngine };
-console.log('App Ready: v1.2 (Correction Features Added)');
+console.log('App Ready: v1.3 (Click-to-Seek Enabled)');
