@@ -15,7 +15,7 @@ export class AudioManager {
         const container = document.querySelector(this.containerSelector);
         if(!container) return; 
 
-        // 1. Setup Wavesurfer + Plugin Region
+        // Setup Wavesurfer
         this.wavesurfer = WaveSurfer.create({
             container: container,
             ...WAVEFORM_CONFIG,
@@ -26,13 +26,12 @@ export class AudioManager {
 
         this.regions = this.wavesurfer.plugins[0];
 
-        // Event listener debugging
         this.wavesurfer.on('ready', () => console.log('Waveform Siap!'));
         this.wavesurfer.on('error', (e) => console.error('Error:', e));
     }
 
-    // --- FUNGSI LOAD & PLAY ---
-    
+    // --- BASIC CONTROLS ---
+
     loadAudioFile(file) {
         const url = URL.createObjectURL(file);
         this.wavesurfer.load(url);
@@ -46,32 +45,42 @@ export class AudioManager {
         return this.wavesurfer ? this.wavesurfer.getCurrentTime() : 0;
     }
 
-    // --- FUNGSI MANIPULASI REGION ---
+    // --- ADVANCED CONTROLS (BARU) ---
 
-    // Menambahkan region secara programatik (saat tombol Split ditekan)
+    /**
+     * Mengatur zoom level (pixel per detik)
+     */
+    setZoom(value) {
+        if (this.wavesurfer) {
+            this.wavesurfer.zoom(Number(value));
+        }
+    }
+
+    /**
+     * Mengatur kecepatan playback (0.5x - 2.0x)
+     */
+    setPlaybackSpeed(rate) {
+        if (this.wavesurfer) {
+            this.wavesurfer.setPlaybackRate(Number(rate));
+        }
+    }
+
+    // --- REGION MANAGEMENT ---
+
     addRegion(start, end, id) {
         if (!this.regions) return;
         
         this.regions.addRegion({
-            id: id,          // ID ini menghubungkan region dengan baris lirik
+            id: id,
             start: start,
             end: end,
             ...REGION_CONFIG 
         });
     }
 
-    // --- FITUR BARU: LISTENER PERUBAHAN ---
-    
-    /**
-     * Mendaftarkan callback yang akan dipanggil saat user menggeser/resize region
-     * @param {Function} callback - Menerima (id, newStart, newEnd)
-     */
     onRegionChange(callback) {
         if (!this.regions) return;
-
-        // Event bawaan plugin Regions saat user selesai drag/resize
         this.regions.on('region-updated', (region) => {
-            console.log(`Region ${region.id} digeser.`);
             callback(region.id, region.start, region.end);
         });
     }

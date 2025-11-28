@@ -3,7 +3,6 @@
 import { AudioManager } from './core/AudioManager.js';
 import { LyricsManager } from './core/LyricsManager.js';
 import { SyncEngine } from './core/SyncEngine.js';
-// Import fungsi export baru
 import { downloadLRC } from './utils/exporters.js';
 
 // =========================================
@@ -20,23 +19,23 @@ const uploadAudio = document.getElementById('audio-upload');
 const uploadLyrics = document.getElementById('lyrics-upload');
 const btnPlay = document.getElementById('btn-play-pause');
 const btnSplit = document.getElementById('btn-split');
-const btnDownload = document.getElementById('btn-download'); // Referensi tombol download
+const btnDownload = document.getElementById('btn-download');
+
+// Elemen Baru (Zoom & Speed)
+const zoomSlider = document.getElementById('zoom-slider');
+const speedSelect = document.getElementById('speed-select');
 
 // =========================================
 // 3. EVENT LISTENERS
 // =========================================
 
-// --- A. Upload Audio ---
+// A. Upload Audio
 uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
-    if (file) {
-        audioManager.loadAudioFile(file);
-        // Reset lirik saat ganti lagu (opsional, tapi disarankan)
-        console.log('Audio dimuat.');
-    }
+    if (file) audioManager.loadAudioFile(file);
 });
 
-// --- B. Upload Lirik ---
+// B. Upload Lirik
 uploadLyrics.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -46,35 +45,19 @@ uploadLyrics.addEventListener('change', (e) => {
     }
 });
 
-// --- C. Play/Pause ---
+// C. Play/Pause
 btnPlay.addEventListener('click', () => {
     audioManager.playPause();
     btnPlay.blur(); 
 });
 
-// --- D. Tombol Split (Klik Mouse) ---
+// D. Tombol Split (Mouse)
 btnSplit.addEventListener('click', () => {
     syncEngine.split();
     btnSplit.blur();
 });
 
-// --- E. Tombol Download LRC (BARU) ---
-btnDownload.addEventListener('click', () => {
-    // 1. Ambil data lirik saat ini
-    const currentLyrics = lyricsManager.lyrics;
-
-    // 2. Cek apakah ada data
-    if (!currentLyrics || currentLyrics.length === 0) {
-        alert("Belum ada lirik untuk diunduh. Silakan upload teks dan lakukan marking.");
-        return;
-    }
-
-    // 3. Jalankan fungsi download
-    // Nama file output bisa dibuat dinamis nanti, sekarang kita set static dulu
-    downloadLRC(currentLyrics, 'karaoke-result.lrc');
-});
-
-// --- F. Shortcut Spasi (Keyboard) ---
+// E. Shortcut Spasi (Keyboard)
 document.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
         e.preventDefault(); 
@@ -82,11 +65,36 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// F. Download
+btnDownload.addEventListener('click', () => {
+    const currentLyrics = lyricsManager.lyrics;
+    if (!currentLyrics || currentLyrics.length === 0) {
+        alert("Belum ada lirik!");
+        return;
+    }
+    downloadLRC(currentLyrics, 'result.lrc');
+});
+
+// --- FITUR BARU: ZOOM & SPEED ---
+
+// G. Zoom Slider
+zoomSlider.addEventListener('input', (e) => {
+    const value = e.target.value;
+    audioManager.setZoom(value);
+});
+
+// H. Speed Dropdown
+speedSelect.addEventListener('change', (e) => {
+    const rate = e.target.value;
+    audioManager.setPlaybackSpeed(rate);
+    // PENTING: Buang fokus agar Spasi tidak mengganti speed
+    speedSelect.blur();
+});
+
+
 // =========================================
 // 4. SYNC LOGIC (EDIT DUA ARAH)
 // =========================================
-
-// Saat region digeser di waveform, update waktu di list lirik
 audioManager.onRegionChange((id, start, end) => {
     lyricsManager.updateLyricById(id, start, end);
 });
@@ -95,4 +103,4 @@ audioManager.onRegionChange((id, start, end) => {
 // 5. DEBUGGING
 // =========================================
 window.app = { audioManager, lyricsManager, syncEngine };
-console.log('App Loaded. Ready to Create!');
+console.log('App Loaded (v1.1 - With Zoom & Speed)');

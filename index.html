@@ -11,12 +11,12 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
             padding: 20px;
-            background: #1e1e1e; /* Dark Mode Background */
+            background: #1e1e1e;
             color: #ecf0f1;
         }
 
         #app {
-            max-width: 1000px;
+            max-width: 1100px; /* Diperlebar sedikit agar toolbar muat */
             margin: 0 auto;
         }
 
@@ -33,12 +33,6 @@
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
 
-        /* Input File Styling */
-        input[type="file"] {
-            font-size: 0.9em;
-            color: #bdc3c7;
-        }
-
         .input-group {
             display: flex; 
             flex-direction: column;
@@ -48,6 +42,9 @@
             color: #aaa; 
             margin-bottom: 3px;
         }
+
+        /* Input File */
+        input[type="file"] { font-size: 0.9em; color: #bdc3c7; }
 
         /* Button Styling */
         button {
@@ -63,19 +60,21 @@
         button:hover { opacity: 0.9; }
 
         #btn-play-pause { background-color: #3498db; }
-        
-        /* Tombol Split (Merah) */
-        .btn-split {
-            background-color: #e74c3c;
-            margin-left: auto; /* Dorong ke kanan */
+        .btn-split { background-color: #e74c3c; margin-left: auto; }
+        #btn-download { background-color: #27ae60; }
+
+        /* Controls Styling (Zoom & Speed) */
+        input[type="range"] { cursor: pointer; }
+        select {
+            padding: 5px;
+            border-radius: 4px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            cursor: pointer;
         }
 
-        /* Tombol Download (Hijau) */
-        #btn-download {
-            background-color: #27ae60; 
-        }
-
-        /* Area Waveform */
+        /* Waveform & Lyrics Container */
         #waveform-container {
             margin-bottom: 20px;
             background: #000;
@@ -85,7 +84,6 @@
             border: 1px solid #444;
         }
 
-        /* Area List Lirik */
         #lyrics-container {
             height: 400px;
             background: #252525;
@@ -94,12 +92,10 @@
             overflow-y: auto;
             border: 1px solid #444;
         }
-
-        /* Item Lirik */
+        
         .lyric-item { transition: background 0.2s; }
         .lyric-item:hover { background-color: #333 !important; }
 
-        /* Scrollbar */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1e1e1e; }
         ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
@@ -119,20 +115,35 @@
     <div id="app">
         <div class="toolbar">
             <div class="input-group">
-                <label>1. Audio File</label>
+                <label>Audio File</label>
                 <input type="file" id="audio-upload" accept="audio/*">
             </div>
-
             <div class="input-group">
-                <label>2. Lyrics File (.txt)</label>
+                <label>Lyrics File (.txt)</label>
                 <input type="file" id="lyrics-upload" accept=".txt">
             </div>
 
             <button id="btn-play-pause">Play / Pause</button>
+            <button id="btn-download">⬇ Download</button>
+
+            <div style="border-left: 1px solid #555; height: 30px; margin: 0 5px;"></div>
+
+            <div class="input-group">
+                <label>Zoom</label>
+                <input type="range" id="zoom-slider" min="10" max="200" value="50" style="width: 100px;">
+            </div>
+            <div class="input-group">
+                <label>Speed</label>
+                <select id="speed-select">
+                    <option value="0.5">0.5x</option>
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                </select>
+            </div>
 
             <button id="btn-split" class="btn-split">SPLIT (Space)</button>
-            
-            <button id="btn-download">⬇ Download LRC</button>
         </div>
 
         <div id="waveform-container"></div>
