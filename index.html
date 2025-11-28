@@ -29,11 +29,10 @@
             display: flex;
             gap: 15px;
             align-items: center;
-            flex-wrap: wrap; /* Agar responsif */
+            flex-wrap: wrap; 
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
 
-        /* Grouping Label + Input */
         .input-group {
             display: flex; 
             flex-direction: column;
@@ -45,91 +44,62 @@
             font-weight: 600;
         }
 
-        /* Input File Styling */
         input[type="file"] {
             font-size: 0.85em;
             color: #bdc3c7;
-            max-width: 200px;
+            max-width: 180px;
         }
 
-        /* --- Buttons Styling --- */
+        /* --- Buttons --- */
         button {
             cursor: pointer;
-            padding: 8px 16px;
+            padding: 8px 14px;
             border: none;
             border-radius: 4px;
             font-weight: bold;
             font-size: 0.9em;
             transition: all 0.2s;
             color: white;
-            display: flex;
-            align-items: center;
-            gap: 5px;
+            display: flex; align-items: center; gap: 5px;
         }
         button:active { transform: scale(0.96); }
-        button:hover { opacity: 0.9; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        button:hover { opacity: 0.9; }
 
-        /* Warna-warni Tombol */
-        #btn-play-pause { background-color: #3498db; } /* Biru */
-        #btn-download { background-color: #27ae60; }   /* Hijau */
-        #btn-reset { background-color: #7f8c8d; }      /* Abu-abu */
+        #btn-play-pause { background-color: #3498db; }
+        #btn-download { background-color: #27ae60; }
+        #btn-reset { background-color: #7f8c8d; }
         
         /* Tombol Split (Penting) */
         .btn-split {
-            background-color: #e74c3c; /* Merah */
-            margin-left: auto; /* Dorong ke paling kanan */
+            background-color: #e74c3c;
+            margin-left: auto;
             padding: 10px 24px;
             font-size: 1em;
             letter-spacing: 1px;
         }
 
-        /* --- Controls (Zoom & Speed) --- */
-        input[type="range"] {
-            cursor: pointer;
-            accent-color: #3498db;
-        }
-
+        /* --- Controls --- */
+        input[type="range"] { cursor: pointer; accent-color: #3498db; }
         select {
-            padding: 5px 10px;
-            border-radius: 4px;
-            background: #333;
-            color: white;
-            border: 1px solid #555;
-            cursor: pointer;
-            font-family: inherit;
+            padding: 5px 10px; border-radius: 4px; background: #333;
+            color: white; border: 1px solid #555; cursor: pointer;
         }
-        select:focus { outline: 2px solid #3498db; }
 
-        /* --- Waveform Container --- */
+        /* --- Layout Containers --- */
         #waveform-container {
-            margin-bottom: 20px;
-            background: #000;
-            border-radius: 8px;
-            height: 128px;
-            overflow: hidden;
-            border: 1px solid #444;
-            position: relative;
+            margin-bottom: 20px; background: #000; border-radius: 8px;
+            height: 128px; overflow: hidden; border: 1px solid #444;
         }
 
-        /* --- Lyrics List Container --- */
         #lyrics-container {
-            height: 450px;
-            background: #252525;
-            padding: 10px;
-            border-radius: 8px;
-            overflow-y: auto;
-            border: 1px solid #444;
+            height: 450px; background: #252525; padding: 10px;
+            border-radius: 8px; overflow-y: auto; border: 1px solid #444;
         }
 
-        /* Scrollbar Kustom */
+        .lyric-item:hover { background-color: #333 !important; }
         ::-webkit-scrollbar { width: 10px; }
         ::-webkit-scrollbar-track { background: #1e1e1e; }
-        ::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; border: 2px solid #1e1e1e; }
-        ::-webkit-scrollbar-thumb:hover { background: #777; }
-
-        /* Style Item Lirik (yang digenerate JS) */
-        .lyric-item { transition: background 0.1s; }
-        .lyric-item:hover { background-color: #333 !important; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
 
     </style>
 
@@ -148,49 +118,54 @@
         <div class="toolbar">
             
             <div class="input-group">
-                <label>1. Audio File</label>
+                <label>1. Audio</label>
                 <input type="file" id="audio-upload" accept="audio/*">
             </div>
-
             <div class="input-group">
-                <label>2. Lyrics (.txt)</label>
+                <label>2. Lyrics</label>
                 <input type="file" id="lyrics-upload" accept=".txt">
             </div>
 
             <div style="border-left: 1px solid #444; height: 35px; margin: 0 5px;"></div>
 
-            <button id="btn-play-pause" title="Play/Pause Audio">⏯ Play</button>
-            <button id="btn-download" title="Download as .lrc">⬇ Download</button>
+            <button id="btn-play-pause" title="Play/Pause">⏯ Play</button>
+            <button id="btn-download" title="Download LRC">⬇ Download</button>
             <button id="btn-reset" title="Hapus semua marking">↺ Reset</button>
 
             <div style="border-left: 1px solid #444; height: 35px; margin: 0 5px;"></div>
 
             <div class="input-group">
                 <label>Zoom</label>
-                <input type="range" id="zoom-slider" min="10" max="200" value="50" style="width: 100px;" title="Geser untuk Zoom Waveform">
+                <input type="range" id="zoom-slider" min="10" max="200" value="50" style="width: 80px;">
             </div>
 
             <div class="input-group">
                 <label>Speed</label>
-                <select id="speed-select" title="Kecepatan Playback">
-                    <option value="0.5">0.5x (Slow)</option>
+                <select id="speed-select">
+                    <option value="0.5">0.5x</option>
                     <option value="0.75">0.75x</option>
-                    <option value="1" selected>1.0x (Normal)</option>
+                    <option value="1" selected>1.0x</option>
                     <option value="1.25">1.25x</option>
-                    <option value="1.5">1.5x (Fast)</option>
+                    <option value="1.5">1.5x</option>
                 </select>
             </div>
 
-            <button id="btn-split" class="btn-split" title="Tekan Spasi untuk Split">SPLIT (Space)</button>
+            <div class="input-group">
+                <label>Offset</label>
+                <div style="display: flex; gap: 5px;">
+                    <button id="btn-offset-minus" title="Mundur 0.5s" style="padding: 5px 8px; background: #d35400; font-size: 0.8em;">⏪ -0.5s</button>
+                    <button id="btn-offset-plus" title="Maju 0.5s" style="padding: 5px 8px; background: #e67e22; font-size: 0.8em;">+0.5s ⏩</button>
+                </div>
+            </div>
+
+            <button id="btn-split" class="btn-split" title="Tekan Spasi">SPLIT (Space)</button>
         </div>
 
         <div id="waveform-container"></div>
 
         <div id="lyrics-container">
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #666;">
-                <p style="font-size: 1.2em; margin-bottom: 10px;">👋 Selamat Datang</p>
-                <p style="font-size: 0.9em;">1. Unggah Audio & File Teks Lirik.</p>
-                <p style="font-size: 0.9em;">2. Tekan Play, lalu tekan <b>SPASI</b> mengikuti irama lagu.</p>
+                <p>Silakan unggah Audio & File Lirik (.txt) untuk memulai.</p>
             </div>
         </div>
     </div>

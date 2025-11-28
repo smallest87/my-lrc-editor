@@ -28,7 +28,6 @@ export class AudioManager {
     }
 
     // --- BASIC CONTROLS ---
-
     loadAudioFile(file) {
         const url = URL.createObjectURL(file);
         this.wavesurfer.load(url);
@@ -43,7 +42,6 @@ export class AudioManager {
     }
 
     // --- ADVANCED CONTROLS ---
-
     setZoom(value) {
         if (this.wavesurfer) this.wavesurfer.zoom(Number(value));
     }
@@ -62,14 +60,10 @@ export class AudioManager {
     }
 
     // --- REGION MANAGEMENT ---
-
     addRegion(start, end, id) {
         if (!this.regions) return;
         this.regions.addRegion({
-            id: id,
-            start: start,
-            end: end,
-            ...REGION_CONFIG 
+            id: id, start: start, end: end, ...REGION_CONFIG 
         });
     }
 
@@ -80,17 +74,11 @@ export class AudioManager {
         });
     }
 
-    /**
-     * BARU: Mengupdate posisi region secara programatik (dari input manual)
-     */
     updateRegion(id, newStart, newEnd) {
         if (!this.regions) return;
         const region = this.regions.getRegions().find(r => r.id === id);
         if (region) {
-            region.setOptions({
-                start: newStart,
-                end: newEnd
-            });
+            region.setOptions({ start: newStart, end: newEnd });
         }
     }
 
@@ -103,5 +91,17 @@ export class AudioManager {
     clearAllRegions() {
         if (!this.regions) return;
         this.regions.clearRegions();
+    }
+
+    /**
+     * BARU: Menggeser semua region sekaligus (Global Offset)
+     */
+    shiftAllRegions(offset) {
+        if (!this.regions) return;
+        this.regions.getRegions().forEach(region => {
+            const newStart = Math.max(0, region.start + offset);
+            const newEnd = Math.max(0, region.end + offset);
+            region.setOptions({ start: newStart, end: newEnd });
+        });
     }
 }

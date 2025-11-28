@@ -1,16 +1,15 @@
 // src/main.js
-
 import { AudioManager } from './core/AudioManager.js';
 import { LyricsManager } from './core/LyricsManager.js';
 import { SyncEngine } from './core/SyncEngine.js';
 import { downloadLRC } from './utils/exporters.js';
 
-// 1. INISIALISASI
+// Init
 const audioManager = new AudioManager('#waveform-container');
 const lyricsManager = new LyricsManager('#lyrics-container');
 const syncEngine = new SyncEngine(audioManager, lyricsManager);
 
-// 2. DOM ELEMENTS
+// DOM
 const uploadAudio = document.getElementById('audio-upload');
 const uploadLyrics = document.getElementById('lyrics-upload');
 const btnPlay = document.getElementById('btn-play-pause');
@@ -19,30 +18,26 @@ const btnDownload = document.getElementById('btn-download');
 const btnReset = document.getElementById('btn-reset');
 const zoomSlider = document.getElementById('zoom-slider');
 const speedSelect = document.getElementById('speed-select');
+const btnOffsetMinus = document.getElementById('btn-offset-minus');
+const btnOffsetPlus = document.getElementById('btn-offset-plus');
 
-// 3. EVENT LISTENERS
-
-// A. Upload Audio
+// Events
 uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         audioManager.loadAudioFile(file);
-        // Restore Regions
-        setTimeout(() => {
-            const savedLyrics = lyricsManager.lyrics;
-            if (savedLyrics.length > 0) {
+        setTimeout(() => { // Restore regions
+            const saved = lyricsManager.lyrics;
+            if (saved.length > 0) {
                 audioManager.clearAllRegions(); 
-                savedLyrics.forEach(lyric => {
-                    if (lyric.startTime !== null && lyric.endTime !== null) {
-                        audioManager.addRegion(lyric.startTime, lyric.endTime, lyric.id);
-                    }
+                saved.forEach(l => {
+                    if (l.startTime !== null) audioManager.addRegion(l.startTime, l.endTime, l.id);
                 });
             }
         }, 500);
     }
 });
 
-// B. Upload Lyrics
 uploadLyrics.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -55,45 +50,25 @@ uploadLyrics.addEventListener('change', (e) => {
     }
 });
 
-// C. Playback Controls
-btnPlay.addEventListener('click', () => {
-    audioManager.playPause();
-    btnPlay.blur(); 
-});
-
-btnSplit.addEventListener('click', () => {
-    syncEngine.split();
-    btnSplit.blur();
-    lyricsManager.saveToStorage();
-});
-
+btnPlay.addEventListener('click', () => { audioManager.playPause(); btnPlay.blur(); });
+btnSplit.addEventListener('click', () => { syncEngine.split(); btnSplit.blur(); lyricsManager.saveToStorage(); });
 document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space') {
-        e.preventDefault(); 
-        syncEngine.split();
-        lyricsManager.saveToStorage();
-    }
+    if (e.code === 'Space') { e.preventDefault(); syncEngine.split(); lyricsManager.saveToStorage(); }
 });
 
 btnDownload.addEventListener('click', () => {
-    const currentLyrics = lyricsManager.lyrics;
-    if (!currentLyrics || currentLyrics.length === 0) return alert("Belum ada lirik!");
-    downloadLRC(currentLyrics, 'karaoke-result.lrc');
+    const data = lyricsManager.lyrics;
+    if (!data || data.length === 0) return alert("Belum ada lirik!");
+    downloadLRC(data, 'karaoke-result.lrc');
 });
 
-// D. Zoom & Speed
 zoomSlider.addEventListener('input', (e) => audioManager.setZoom(e.target.value));
-speedSelect.addEventListener('change', (e) => {
-    audioManager.setPlaybackSpeed(e.target.value);
-    speedSelect.blur();
-});
-
-// 4. LOGIKA KOREKSI & EDITING
+speedSelect.addEventListener('change', (e) => { audioManager.setPlaybackSpeed(e.target.value); speedSelect.blur(); });
 
 // Reset
 if (btnReset) {
     btnReset.addEventListener('click', () => {
-        if (confirm('Reset semua?')) {
+        if (confirm('Reset semua marking?')) {
             audioManager.clearAllRegions();
             lyricsManager.resetAllLyrics();
             syncEngine.currentIndex = -1; 
@@ -103,47 +78,37 @@ if (btnReset) {
     });
 }
 
-// Hapus Baris
-lyricsManager.onDelete((id) => {
-    audioManager.removeRegion(id);
-    lyricsManager.resetLyricTime(id);
-    lyricsManager.saveToStorage();
-});
+// Global Offset Logic
+function applyGlobalOffset(offset) {
+    if (confirm(`Geser semua waktu ${offset > 0 ? 'MAJU' : 'MUNDUR'} ${Math.abs(offset)}s?`)) {
+        lyricsManager.shiftAllLyrics(offset);
+        audioManager.shiftAllRegions(offset);
+        lyricsManager.saveToStorage();
+    }
+}
+if (btnOffsetMinus) btnOffsetMinus.addEventListener('click', () => { applyGlobalOffset(-0.5); btnOffsetMinus.blur(); });
+if (btnOffsetPlus) btnOffsetPlus.addEventListener('click', () => { applyGlobalOffset(0.5); btnOffsetPlus.blur(); });
 
-// Navigasi (Klik Lirik)
+// Callbacks
+lyricsManager.onDelete((id) => { audioManager.removeRegion(id); lyricsManager.resetLyricTime(id); lyricsManager.saveToStorage(); });
 lyricsManager.onLyricClick((time) => audioManager.seekToTime(time));
-
-// Edit Manual (Ketik Input) - BARU!
-lyricsManager.onManualChange((id, newStart, newEnd) => {
-    // 1. Update Memory
-    lyricsManager.updateLyricById(id, newStart, newEnd);
-    // 2. Update Waveform
-    audioManager.updateRegion(id, newStart, newEnd);
-    // 3. Save
+lyricsManager.onManualChange((id, s, e) => {
+    lyricsManager.updateLyricById(id, s, e);
+    audioManager.updateRegion(id, s, e);
     lyricsManager.saveToStorage();
 });
 
-// 5. SYNC LOGIC
-
-// Waveform Geser -> Input Update
-audioManager.onRegionChange((id, start, end) => {
-    lyricsManager.updateLyricById(id, start, end);
-    lyricsManager.saveToStorage();
-});
-
-// Preview Karaoke
-audioManager.onTimeUpdate((currentTime) => {
-    const index = lyricsManager.getIndexAtTime(currentTime);
-    if (index !== -1 && index !== lyricsManager.activeIndex) {
-        lyricsManager.activeIndex = index;
-        lyricsManager.highlightActiveLine(index);
+// Sync & Preview
+audioManager.onRegionChange((id, s, e) => { lyricsManager.updateLyricById(id, s, e); lyricsManager.saveToStorage(); });
+audioManager.onTimeUpdate((time) => {
+    const idx = lyricsManager.getIndexAtTime(time);
+    if (idx !== -1 && idx !== lyricsManager.activeIndex) {
+        lyricsManager.activeIndex = idx;
+        lyricsManager.highlightActiveLine(idx);
     }
 });
 
-// 6. STARTUP
-if (lyricsManager.loadFromStorage()) {
-    console.log("Sesi dikembalikan.");
-}
-
+// Startup
+if (lyricsManager.loadFromStorage()) console.log("Sesi dikembalikan.");
 window.app = { audioManager, lyricsManager, syncEngine };
-console.log('App Ready: v1.6 (Manual Edit Enabled)');
+console.log('App Ready: v1.7 (Global Offset Enabled)');
