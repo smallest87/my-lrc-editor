@@ -39,7 +39,6 @@ export class LyricsManager {
             el.style.alignItems = 'center';
             el.style.transition = 'all 0.2s ease';
 
-            // HTML Structure
             el.innerHTML = `
                 <span class="text clickable-text" style="
                     flex: 1; padding-right: 10px; cursor: pointer; user-select: none;
@@ -61,14 +60,14 @@ export class LyricsManager {
                 </div>
             `;
 
-            // Listener Delete
+            // Listener Hapus
             const btnDel = el.querySelector('.btn-delete-lyric');
             btnDel.addEventListener('click', (e) => {
                 e.stopPropagation(); 
                 if (this.onDeleteCallback) this.onDeleteCallback(lyric.id);
             });
 
-            // Listener Click Text
+            // Listener Klik Teks
             const textSpan = el.querySelector('.clickable-text');
             textSpan.addEventListener('click', () => {
                 if (lyric.startTime !== null && this.onLyricClickCallback) {
@@ -78,19 +77,17 @@ export class LyricsManager {
 
             this.container.appendChild(el);
         });
+        
+        // Update tampilan waktu jika data dimuat dari storage (sudah ada isinya)
+        this.lyrics.forEach((lyric, index) => {
+             if (lyric.startTime !== null) this.updateTimeDisplay(index);
+        });
     }
 
     // --- 3. HELPER LOGIC ---
 
-    /**
-     * PENTING: Metode ini yang tadi hilang. 
-     * Digunakan oleh SyncEngine untuk mengambil objek lirik.
-     */
     getLyric(index) {
-        if (index >= 0 && index < this.lyrics.length) {
-            return this.lyrics[index];
-        }
-        return null;
+        return (index >= 0 && index < this.lyrics.length) ? this.lyrics[index] : null;
     }
 
     getIndexAtTime(seconds) {
@@ -166,5 +163,31 @@ export class LyricsManager {
         });
         this.render();
         this.activeIndex = -1;
+    }
+
+    // --- 6. STORAGE (AUTO-SAVE) ---
+
+    saveToStorage() {
+        try {
+            const json = JSON.stringify(this.lyrics);
+            localStorage.setItem('lrc_project_data', json);
+            console.log('Auto-Saved: Data tersimpan.');
+        } catch (e) {
+            console.error('Gagal menyimpan ke storage:', e);
+        }
+    }
+
+    loadFromStorage() {
+        const json = localStorage.getItem('lrc_project_data');
+        if (json) {
+            try {
+                this.lyrics = JSON.parse(json);
+                this.render(); 
+                return true; 
+            } catch (e) {
+                console.error('Data storage rusak:', e);
+            }
+        }
+        return false;
     }
 }

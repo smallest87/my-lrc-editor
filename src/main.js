@@ -29,22 +29,43 @@ const speedSelect = document.getElementById('speed-select');
 // 3. EVENT LISTENERS
 // =========================================
 
-// A. Uploads
+// A. Upload Audio (+ RESTORE REGION LOGIC)
 uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
-    if (file) audioManager.loadAudioFile(file);
+    if (file) {
+        audioManager.loadAudioFile(file);
+        
+        // Trik: Tunggu waveform siap, lalu gambar ulang region dari data yang tersimpan
+        setTimeout(() => {
+            const savedLyrics = lyricsManager.lyrics;
+            if (savedLyrics.length > 0) {
+                console.log("Menggambar ulang region dari data tersimpan...");
+                audioManager.clearAllRegions(); 
+                
+                savedLyrics.forEach(lyric => {
+                    if (lyric.startTime !== null && lyric.endTime !== null) {
+                        audioManager.addRegion(lyric.startTime, lyric.endTime, lyric.id);
+                    }
+                });
+            }
+        }, 500); // Delay 500ms
+    }
 });
 
+// B. Upload Lyrics (+ AUTO SAVE)
 uploadLyrics.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         const reader = new FileReader();
-        reader.onload = (event) => lyricsManager.loadLyricsFromText(event.target.result);
+        reader.onload = (event) => {
+            lyricsManager.loadLyricsFromText(event.target.result);
+            lyricsManager.saveToStorage(); // Save
+        };
         reader.readAsText(file);
     }
 });
 
-// B. Controls & Split
+// C. Playback & Split (+ AUTO SAVE)
 btnPlay.addEventListener('click', () => {
     audioManager.playPause();
     btnPlay.blur(); 
@@ -53,16 +74,18 @@ btnPlay.addEventListener('click', () => {
 btnSplit.addEventListener('click', () => {
     syncEngine.split();
     btnSplit.blur();
+    lyricsManager.saveToStorage(); // Save
 });
 
 document.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
         e.preventDefault(); 
         syncEngine.split();
+        lyricsManager.saveToStorage(); // Save
     }
 });
 
-// C. Download
+// D. Download
 btnDownload.addEventListener('click', () => {
     const currentLyrics = lyricsManager.lyrics;
     if (!currentLyrics || currentLyrics.length === 0) {
@@ -72,7 +95,7 @@ btnDownload.addEventListener('click', () => {
     downloadLRC(currentLyrics, 'karaoke-result.lrc');
 });
 
-// D. Zoom & Speed
+// E. Zoom & Speed
 zoomSlider.addEventListener('input', (e) => audioManager.setZoom(e.target.value));
 speedSelect.addEventListener('change', (e) => {
     audioManager.setPlaybackSpeed(e.target.value);
@@ -83,48 +106,62 @@ speedSelect.addEventListener('change', (e) => {
 // 4. LOGIKA KOREKSI & NAVIGASI
 // =========================================
 
+// Reset (+ CLEAR STORAGE)
 if (btnReset) {
     btnReset.addEventListener('click', () => {
         if (confirm('Yakin ingin mereset semua marking?')) {
             audioManager.clearAllRegions();
             lyricsManager.resetAllLyrics();
             syncEngine.currentIndex = -1; 
+            localStorage.removeItem('lrc_project_data'); // Clear Storage
             btnReset.blur();
         }
     });
 }
 
+// Hapus Baris (+ AUTO SAVE)
 lyricsManager.onDelete((id) => {
     audioManager.removeRegion(id);
     lyricsManager.resetLyricTime(id);
+    lyricsManager.saveToStorage(); // Save
 });
 
+// Navigasi
 lyricsManager.onLyricClick((time) => {
     audioManager.seekToTime(time);
 });
 
 
 // =========================================
-// 5. SYNC LOGIC & PREVIEW (Highlight Otomatis)
+// 5. SYNC LOGIC & PREVIEW
 // =========================================
 
-// A. Edit Dua Arah (Waveform digeser -> Lirik update)
+// A. Edit Region (+ AUTO SAVE)
 audioManager.onRegionChange((id, start, end) => {
     lyricsManager.updateLyricById(id, start, end);
+    lyricsManager.saveToStorage(); // Save
 });
 
-// B. PREVIEW KARAOKE (Audio jalan -> Lirik tersorot) - BARU!
+// B. Preview Karaoke
 audioManager.onTimeUpdate((currentTime) => {
-    // 1. Cari lirik yang aktif di detik ini
     const index = lyricsManager.getIndexAtTime(currentTime);
-
-    // 2. Jika ketemu dan berbeda dengan yang sekarang nyala, sorot baru
     if (index !== -1 && index !== lyricsManager.activeIndex) {
         lyricsManager.activeIndex = index;
         lyricsManager.highlightActiveLine(index);
     }
 });
 
+
+// =========================================
+// 6. STARTUP CHECK
+// =========================================
+// Cek apakah ada data sesi sebelumnya saat aplikasi dibuka
+if (lyricsManager.loadFromStorage()) {
+    console.log("Sesi dikembalikan.");
+    // Opsional: Alert agar user sadar
+    // alert("Sesi terakhir dikembalikan! Silakan unggah file AUDIO untuk melanjutkan.");
+}
+
 // Debugging
 window.app = { audioManager, lyricsManager, syncEngine };
-console.log('App Ready: v1.4 (Karaoke Preview Enabled)');
+console.log('App Ready: v1.5 (Auto-Save Enabled)');
