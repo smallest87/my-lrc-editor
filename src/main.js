@@ -25,12 +25,12 @@ const btnOffsetPlus = document.getElementById('btn-offset-plus');
 
 // 3. EVENT LISTENERS
 
-// Upload Audio
+// --- A. Uploads ---
 uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         audioManager.loadAudioFile(file);
-        setTimeout(() => { 
+        setTimeout(() => { // Restore regions logic
             const saved = lyricsManager.lyrics;
             if (saved.length > 0) {
                 audioManager.clearAllRegions(); 
@@ -42,13 +42,12 @@ uploadAudio.addEventListener('change', (e) => {
     }
 });
 
-// Upload Lyrics
 uploadLyrics.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         const reader = new FileReader();
         reader.onload = (event) => {
-            historyManager.pushState();
+            historyManager.pushState(); // Save state before loading new lyrics
             lyricsManager.loadLyricsFromText(event.target.result);
             lyricsManager.saveToStorage();
         };
@@ -56,49 +55,89 @@ uploadLyrics.addEventListener('change', (e) => {
     }
 });
 
-// Playback
-btnPlay.addEventListener('click', () => { audioManager.playPause(); btnPlay.blur(); });
+// --- B. Click Actions ---
 
-// Split (Mouse & Keyboard)
-const doSplit = () => {
-    historyManager.pushState();
-    syncEngine.split();
-    lyricsManager.saveToStorage();
-};
-
-btnSplit.addEventListener('click', () => { doSplit(); btnSplit.blur(); });
-
-document.addEventListener('keydown', (e) => {
-    // Spasi: Split
-    if (e.code === 'Space') { 
-        e.preventDefault(); 
-        doSplit(); 
-    }
-    // Ctrl+Z: Undo
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
-        e.preventDefault(); historyManager.undo();
-    }
-    // Ctrl+Y: Redo
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') {
-        e.preventDefault(); historyManager.redo();
-    }
+// Play Button
+btnPlay.addEventListener('click', () => { 
+    audioManager.playPause(); 
+    btnPlay.blur(); // Focus removal
 });
 
-// Download
+// Helper untuk Split (digunakan oleh Klik dan Keyboard 'i')
+const doSplit = () => {
+    historyManager.pushState(); // Rekam History
+    syncEngine.split();         // Aksi Split
+    lyricsManager.saveToStorage(); // Simpan
+};
+
+// Split Button (Klik Mouse)
+btnSplit.addEventListener('click', () => { 
+    doSplit(); 
+    btnSplit.blur(); 
+});
+
+// Download Button
 btnDownload.addEventListener('click', () => {
     const data = lyricsManager.lyrics;
     if (!data || data.length === 0) return alert("Belum ada lirik!");
     downloadLRC(data, 'karaoke-result.lrc');
 });
 
-// Controls
-zoomSlider.addEventListener('input', (e) => audioManager.setZoom(e.target.value));
-speedSelect.addEventListener('change', (e) => { audioManager.setPlaybackSpeed(e.target.value); speedSelect.blur(); });
 
-// Reset
+// --- C. KEYBOARD SHORTCUTS (UPDATED) ---
+document.addEventListener('keydown', (e) => {
+    // 0. Safety: Abaikan shortcut jika sedang mengetik di input manual
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        return; 
+    }
+
+    // 1. Play / Pause = SPASI
+    if (e.code === 'Space') {
+        e.preventDefault(); // Cegah scroll halaman
+        audioManager.playPause();
+    }
+
+    // 2. Marking / Split = 'i'
+    if (e.code === 'KeyI' || e.key === 'i') {
+        doSplit();
+    }
+
+    // 3. Download = Ctrl + S
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+        e.preventDefault(); // Cegah Save Page As browser
+        const data = lyricsManager.lyrics;
+        if (!data || data.length === 0) {
+            alert("Belum ada lirik!");
+        } else {
+            downloadLRC(data, 'karaoke-result.lrc');
+            console.log("Shortcut Ctrl+S: Download dipicu.");
+        }
+    }
+
+    // 4. Undo = Ctrl + Z
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
+        e.preventDefault();
+        historyManager.undo();
+    }
+
+    // 5. Redo = Ctrl + Y
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') {
+        e.preventDefault();
+        historyManager.redo();
+    }
+});
+
+
+// --- D. Controls (Zoom, Speed, Offset) ---
+zoomSlider.addEventListener('input', (e) => audioManager.setZoom(e.target.value));
+speedSelect.addEventListener('change', (e) => { 
+    audioManager.setPlaybackSpeed(e.target.value); 
+    speedSelect.blur(); 
+});
+
 if (btnReset) {
     btnReset.addEventListener('click', () => {
-        if (confirm('Reset semua?')) {
+        if (confirm('Reset semua marking?')) {
             historyManager.pushState();
             audioManager.clearAllRegions();
             lyricsManager.resetAllLyrics();
@@ -109,7 +148,7 @@ if (btnReset) {
     });
 }
 
-// Global Offset
+// Global Offset Logic
 function applyGlobalOffset(offset) {
     if (confirm(`Geser semua waktu ${offset > 0 ? 'MAJU' : 'MUNDUR'} ${Math.abs(offset)}s?`)) {
         historyManager.pushState();
@@ -122,9 +161,9 @@ if (btnOffsetMinus) btnOffsetMinus.addEventListener('click', () => { applyGlobal
 if (btnOffsetPlus) btnOffsetPlus.addEventListener('click', () => { applyGlobalOffset(0.5); btnOffsetPlus.blur(); });
 
 
-// 4. CALLBACKS & WIRING
+// 4. CALLBACKS & WIRING (Consumer Logic)
 
-// Hapus Baris
+// Delete Line
 lyricsManager.onDelete((id) => {
     historyManager.pushState();
     audioManager.removeRegion(id);
@@ -132,10 +171,10 @@ lyricsManager.onDelete((id) => {
     lyricsManager.saveToStorage();
 });
 
-// Navigasi
+// Click to Seek
 lyricsManager.onLyricClick((time) => audioManager.seekToTime(time));
 
-// Edit Manual
+// Manual Input Edit
 lyricsManager.onManualChange((id, s, e) => {
     historyManager.pushState();
     lyricsManager.updateLyricById(id, s, e);
@@ -143,7 +182,7 @@ lyricsManager.onManualChange((id, s, e) => {
     lyricsManager.saveToStorage();
 });
 
-// Sync: Edit Region
+// Sync: Region Edit
 audioManager.onRegionChange((id, s, e) => {
     historyManager.pushState();
     lyricsManager.updateLyricById(id, s, e);
@@ -159,17 +198,16 @@ audioManager.onTimeUpdate((time) => {
     }
 });
 
-// --- FIX: RESYNC SAAT SEEKING ---
-// Saat user klik waveform manual, update posisi index lirik
+// Sync: Auto-Resync on Seek
 audioManager.onSeek((time) => {
     syncEngine.resyncIndex(time);
 });
 
-
-// 5. STARTUP
+// 5. STARTUP CHECK
 if (lyricsManager.loadFromStorage()) {
-    console.log("Sesi dikembalikan.");
+    console.log("Sesi dikembalikan dari LocalStorage.");
 }
 
+// Debugging
 window.app = { audioManager, lyricsManager, syncEngine, historyManager };
-console.log('App Ready: v2.1 (Auto-Resync Fixed)');
+console.log('App Ready: v2.2 (New Shortcuts: Space, I, Ctrl+S)');
