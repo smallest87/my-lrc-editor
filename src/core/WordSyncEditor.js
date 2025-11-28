@@ -7,7 +7,7 @@ export class WordSyncEditor {
         this.audioManager = audioManager;
         this.lyricsManager = lyricsManager;
         
-        // Element UI
+        // UI
         this.containerText = this.modal.querySelector('#word-editor-text');
         this.waveformContainer = this.modal.querySelector('#word-waveform');
         this.btnClose = this.modal.querySelector('#btn-close-modal');
@@ -43,16 +43,38 @@ export class WordSyncEditor {
         document.addEventListener('keyup', (e) => this.handleKeyup(e));
     }
 
+    // --- HELPER TOAST (BARU) ---
+    showToast(message) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<span>✔</span> ${message}`;
+        
+        container.appendChild(toast);
+
+        // Trigger animasi masuk (perlu sedikit delay agar transisi CSS jalan)
+        requestAnimationFrame(() => {
+            toast.classList.add('show');
+        });
+
+        // Hapus otomatis setelah 2.5 detik
+        setTimeout(() => {
+            toast.classList.remove('show');
+            // Tunggu animasi CSS selesai baru hapus elemen
+            setTimeout(() => toast.remove(), 300);
+        }, 2500);
+    }
+
     open(lineIndex, audioFile) {
         this.audioFile = audioFile;
         this.currentLineIndex = lineIndex;
         this.currentLine = this.lyricsManager.getLyric(lineIndex);
 
-        if (!this.currentLine || !this.audioFile) return alert("Data/Audio invalid.");
+        if (!this.currentLine || !this.audioFile) return alert("Data invalid.");
 
-        // SAFETY: Pause Audio Utama agar tidak tabrakan suara
-        this.audioManager.wavesurfer.pause();
-
+        this.audioManager.wavesurfer.pause(); // Pause Main Audio
         this.modal.style.display = 'flex';
         this.activeWordIndex = 0;
         this.isHolding = false;
@@ -90,8 +112,9 @@ export class WordSyncEditor {
 
     saveAndClose() {
         this.lyricsManager.saveToStorage();
+        // GANTI ALERT DENGAN TOAST
+        this.showToast("Timing kata tersimpan!");
         this.close();
-        alert("Timing kata tersimpan!");
     }
 
     renderWords() {
@@ -123,33 +146,28 @@ export class WordSyncEditor {
             } else {
                 span.style.color = '#7f8c8d';
             }
-            
             this.containerText.appendChild(span);
         });
     }
 
     handleKeydown(e) {
         if (this.modal.style.display === 'none') return;
-
         if (e.code === 'Space') {
             e.preventDefault();
             this.wavesurfer.playPause();
             return;
         }
-
         if (['ArrowDown', 'Enter'].includes(e.code)) {
             e.preventDefault();
             if (this.isHolding) return; 
             this.isHolding = true;
             this.markWordStart();
         }
-        
         if (e.code === 'Escape') this.close();
     }
 
     handleKeyup(e) {
         if (this.modal.style.display === 'none') return;
-
         if (['ArrowDown', 'Enter'].includes(e.code)) {
             e.preventDefault();
             if (this.isHolding) {
@@ -162,24 +180,25 @@ export class WordSyncEditor {
     markWordStart() {
         const words = this.currentLine.words;
         if (!words || this.activeWordIndex >= words.length) return;
-
         const time = this.wavesurfer.getCurrentTime();
         words[this.activeWordIndex].startTime = time;
         words[this.activeWordIndex].endTime = null; 
-
         this.renderWords();
     }
 
     markWordEnd() {
         const words = this.currentLine.words;
         if (!words || this.activeWordIndex >= words.length) return;
-
+        
         const time = this.wavesurfer.getCurrentTime();
         if (time > words[this.activeWordIndex].startTime) {
             words[this.activeWordIndex].endTime = time;
         } else {
             words[this.activeWordIndex].endTime = words[this.activeWordIndex].startTime + 0.1;
         }
+
+        // Silent Save (Simpan ke storage setiap selesai 1 kata biar aman)
+        this.lyricsManager.saveToStorage();
 
         this.activeWordIndex++;
         this.renderWords();
