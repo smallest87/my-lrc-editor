@@ -20,8 +20,9 @@ const uploadLyrics = document.getElementById('lyrics-upload');
 const btnPlay = document.getElementById('btn-play-pause');
 const btnSplit = document.getElementById('btn-split');
 const btnDownload = document.getElementById('btn-download');
+const btnReset = document.getElementById('btn-reset'); // Tombol Reset Baru
 
-// Elemen Baru (Zoom & Speed)
+// Controls
 const zoomSlider = document.getElementById('zoom-slider');
 const speedSelect = document.getElementById('speed-select');
 
@@ -29,13 +30,12 @@ const speedSelect = document.getElementById('speed-select');
 // 3. EVENT LISTENERS
 // =========================================
 
-// A. Upload Audio
+// A. Uploads
 uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) audioManager.loadAudioFile(file);
 });
 
-// B. Upload Lirik
 uploadLyrics.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -45,19 +45,17 @@ uploadLyrics.addEventListener('change', (e) => {
     }
 });
 
-// C. Play/Pause
+// B. Playback & Split
 btnPlay.addEventListener('click', () => {
     audioManager.playPause();
     btnPlay.blur(); 
 });
 
-// D. Tombol Split (Mouse)
 btnSplit.addEventListener('click', () => {
     syncEngine.split();
     btnSplit.blur();
 });
 
-// E. Shortcut Spasi (Keyboard)
 document.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
         e.preventDefault(); 
@@ -65,42 +63,58 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// F. Download
+// C. Download
 btnDownload.addEventListener('click', () => {
     const currentLyrics = lyricsManager.lyrics;
     if (!currentLyrics || currentLyrics.length === 0) {
         alert("Belum ada lirik!");
         return;
     }
-    downloadLRC(currentLyrics, 'result.lrc');
+    downloadLRC(currentLyrics, 'karaoke-result.lrc');
 });
 
-// --- FITUR BARU: ZOOM & SPEED ---
-
-// G. Zoom Slider
+// D. Zoom & Speed
 zoomSlider.addEventListener('input', (e) => {
-    const value = e.target.value;
-    audioManager.setZoom(value);
+    audioManager.setZoom(e.target.value);
 });
 
-// H. Speed Dropdown
 speedSelect.addEventListener('change', (e) => {
-    const rate = e.target.value;
-    audioManager.setPlaybackSpeed(rate);
-    // PENTING: Buang fokus agar Spasi tidak mengganti speed
+    audioManager.setPlaybackSpeed(e.target.value);
     speedSelect.blur();
+});
+
+// =========================================
+// 4. LOGIKA KOREKSI (BARU)
+// =========================================
+
+// A. Tombol RESET ALL
+if (btnReset) {
+    btnReset.addEventListener('click', () => {
+        if (confirm('Yakin ingin mereset semua marking?')) {
+            audioManager.clearAllRegions();
+            lyricsManager.resetAllLyrics();
+            syncEngine.currentIndex = -1; 
+            btnReset.blur();
+        }
+    });
+}
+
+// B. Tombol HAPUS PER BARIS (X)
+lyricsManager.onDelete((id) => {
+    // 1. Hapus kotak di waveform
+    audioManager.removeRegion(id);
+    // 2. Kosongkan waktu di list lirik
+    lyricsManager.resetLyricTime(id);
 });
 
 
 // =========================================
-// 4. SYNC LOGIC (EDIT DUA ARAH)
+// 5. SYNC LOGIC (WAVEFORM -> LYRICS)
 // =========================================
 audioManager.onRegionChange((id, start, end) => {
     lyricsManager.updateLyricById(id, start, end);
 });
 
-// =========================================
-// 5. DEBUGGING
-// =========================================
+// Debugging
 window.app = { audioManager, lyricsManager, syncEngine };
-console.log('App Loaded (v1.1 - With Zoom & Speed)');
+console.log('App Ready: v1.2 (Correction Features Added)');

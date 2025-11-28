@@ -45,20 +45,14 @@ export class AudioManager {
         return this.wavesurfer ? this.wavesurfer.getCurrentTime() : 0;
     }
 
-    // --- ADVANCED CONTROLS (BARU) ---
+    // --- ADVANCED CONTROLS (Zoom & Speed) ---
 
-    /**
-     * Mengatur zoom level (pixel per detik)
-     */
     setZoom(value) {
         if (this.wavesurfer) {
             this.wavesurfer.zoom(Number(value));
         }
     }
 
-    /**
-     * Mengatur kecepatan playback (0.5x - 2.0x)
-     */
     setPlaybackSpeed(rate) {
         if (this.wavesurfer) {
             this.wavesurfer.setPlaybackRate(Number(rate));
@@ -83,5 +77,28 @@ export class AudioManager {
         this.regions.on('region-updated', (region) => {
             callback(region.id, region.start, region.end);
         });
+    }
+
+    /**
+     * BARU: Menghapus region tertentu berdasarkan ID
+     */
+    removeRegion(id) {
+        if (!this.regions) return;
+        
+        // Cari region di dalam daftar region plugin
+        const region = this.regions.getRegions().find(r => r.id === id);
+        if (region) {
+            region.remove();
+            console.log(`Region ${id} dihapus.`);
+        }
+    }
+
+    /**
+     * BARU: Menghapus SEMUA region (Reset Total)
+     */
+    clearAllRegions() {
+        if (!this.regions) return;
+        this.regions.clearRegions();
+        console.log("Semua region dibersihkan.");
     }
 }
