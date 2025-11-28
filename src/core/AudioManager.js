@@ -15,13 +15,10 @@ export class AudioManager {
         const container = document.querySelector(this.containerSelector);
         if(!container) return; 
 
-        // Setup Wavesurfer
         this.wavesurfer = WaveSurfer.create({
             container: container,
             ...WAVEFORM_CONFIG,
-            plugins: [
-                RegionsPlugin.create()
-            ]
+            plugins: [ RegionsPlugin.create() ]
         });
 
         this.regions = this.wavesurfer.plugins[0];
@@ -45,7 +42,7 @@ export class AudioManager {
         return this.wavesurfer ? this.wavesurfer.getCurrentTime() : 0;
     }
 
-    // --- ADVANCED CONTROLS (Zoom, Speed, Seek) ---
+    // --- ADVANCED CONTROLS ---
 
     setZoom(value) {
         if (this.wavesurfer) this.wavesurfer.zoom(Number(value));
@@ -59,17 +56,9 @@ export class AudioManager {
         if (this.wavesurfer) this.wavesurfer.setTime(seconds);
     }
 
-    // --- REALTIME LISTENER (BARU) ---
-
-    /**
-     * Melaporkan waktu secara realtime saat audio diputar
-     * Callback dipanggil berkali-kali setiap detik saat play
-     */
     onTimeUpdate(callback) {
         if (!this.wavesurfer) return;
-        this.wavesurfer.on('timeupdate', (currentTime) => {
-            callback(currentTime);
-        });
+        this.wavesurfer.on('timeupdate', (currentTime) => callback(currentTime));
     }
 
     // --- REGION MANAGEMENT ---
@@ -89,6 +78,20 @@ export class AudioManager {
         this.regions.on('region-updated', (region) => {
             callback(region.id, region.start, region.end);
         });
+    }
+
+    /**
+     * BARU: Mengupdate posisi region secara programatik (dari input manual)
+     */
+    updateRegion(id, newStart, newEnd) {
+        if (!this.regions) return;
+        const region = this.regions.getRegions().find(r => r.id === id);
+        if (region) {
+            region.setOptions({
+                start: newStart,
+                end: newEnd
+            });
+        }
     }
 
     removeRegion(id) {
