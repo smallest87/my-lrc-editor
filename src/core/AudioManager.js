@@ -1,7 +1,8 @@
 // src/core/AudioManager.js
 import WaveSurfer from 'wavesurfer.js';
 import RegionsPlugin from 'wavesurfer.js/dist/plugins/regions.esm.js'; 
-import { WAVEFORM_CONFIG, REGION_CONFIG } from '../config/constants.js';
+// Import REGION_PALETTE yang baru
+import { WAVEFORM_CONFIG, REGION_CONFIG, REGION_PALETTE } from '../config/constants.js';
 
 export class AudioManager {
     constructor(containerSelector) {
@@ -15,10 +16,13 @@ export class AudioManager {
         const container = document.querySelector(this.containerSelector);
         if(!container) return; 
 
+        // Setup Wavesurfer
         this.wavesurfer = WaveSurfer.create({
             container: container,
             ...WAVEFORM_CONFIG,
-            plugins: [ RegionsPlugin.create() ]
+            plugins: [
+                RegionsPlugin.create()
+            ]
         });
 
         this.regions = this.wavesurfer.plugins[0];
@@ -28,6 +32,7 @@ export class AudioManager {
     }
 
     // --- BASIC CONTROLS ---
+
     loadAudioFile(file) {
         const url = URL.createObjectURL(file);
         this.wavesurfer.load(url);
@@ -41,7 +46,8 @@ export class AudioManager {
         return this.wavesurfer ? this.wavesurfer.getCurrentTime() : 0;
     }
 
-    // --- ADVANCED CONTROLS ---
+    // --- ADVANCED CONTROLS (Zoom, Speed, Seek) ---
+
     setZoom(value) {
         if (this.wavesurfer) this.wavesurfer.zoom(Number(value));
     }
@@ -63,24 +69,38 @@ export class AudioManager {
     }
 
     /**
-     * BARU: Listener Interaksi User (Klik/Geser Waveform)
-     * Digunakan untuk Auto-Resync index lirik
+     * Listener Interaksi User (Klik/Geser Waveform manual)
+     * Digunakan untuk Auto-Resync SyncEngine
      */
     onSeek(callback) {
         if (!this.wavesurfer) return;
-        // Event 'interaction' dipicu saat user klik atau drag di waveform
         this.wavesurfer.on('interaction', (newTime) => {
-            // Kita ambil waktu terbaru yang valid
             const time = this.getCurrentTime();
             callback(time);
         });
     }
 
     // --- REGION MANAGEMENT ---
+
+    /**
+     * Menambahkan region dengan warna selang-seling
+     */
     addRegion(start, end, id) {
         if (!this.regions) return;
+        
+        // LOGIKA PEWARNAAN DINAMIS
+        // 1. Ambil nomor index dari ID (misal "lyric-5" -> 5)
+        const index = parseInt(id.split('-')[1]) || 0;
+
+        // 2. Pilih warna berdasarkan Ganjil/Genap (Modulo)
+        const dynamicColor = REGION_PALETTE[index % REGION_PALETTE.length];
+
         this.regions.addRegion({
-            id: id, start: start, end: end, ...REGION_CONFIG 
+            id: id,
+            start: start,
+            end: end,
+            color: dynamicColor, // Set warna di sini
+            ...REGION_CONFIG 
         });
     }
 
@@ -95,7 +115,10 @@ export class AudioManager {
         if (!this.regions) return;
         const region = this.regions.getRegions().find(r => r.id === id);
         if (region) {
-            region.setOptions({ start: newStart, end: newEnd });
+            region.setOptions({
+                start: newStart,
+                end: newEnd
+            });
         }
     }
 
@@ -110,12 +133,19 @@ export class AudioManager {
         this.regions.clearRegions();
     }
 
+    /**
+     * Menggeser semua region sekaligus (Global Offset)
+     */
     shiftAllRegions(offset) {
         if (!this.regions) return;
         this.regions.getRegions().forEach(region => {
             const newStart = Math.max(0, region.start + offset);
             const newEnd = Math.max(0, region.end + offset);
-            region.setOptions({ start: newStart, end: newEnd });
+            
+            region.setOptions({
+                start: newStart,
+                end: newEnd
+            });
         });
     }
 }
