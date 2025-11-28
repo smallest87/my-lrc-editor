@@ -15,13 +15,19 @@ const historyManager = new HistoryManager(lyricsManager, audioManager);
 const uploadAudio = document.getElementById('audio-upload');
 const uploadLyrics = document.getElementById('lyrics-upload');
 const btnPlay = document.getElementById('btn-play-pause');
-const btnSplit = document.getElementById('btn-split');
 const btnDownload = document.getElementById('btn-download');
 const btnReset = document.getElementById('btn-reset');
 const zoomSlider = document.getElementById('zoom-slider');
 const speedSelect = document.getElementById('speed-select');
+
+// DOM Elements: Offset Controls (Dideklarasikan SEKALI saja di sini)
 const btnOffsetMinus = document.getElementById('btn-offset-minus');
 const btnOffsetPlus = document.getElementById('btn-offset-plus');
+
+// DOM Elements: Marking Buttons
+const btnMarkIn = document.getElementById('btn-mark-in');
+const btnMarkOut = document.getElementById('btn-mark-out');
+
 
 // 3. EVENT LISTENERS
 
@@ -30,7 +36,7 @@ uploadAudio.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         audioManager.loadAudioFile(file);
-        setTimeout(() => { // Restore regions logic
+        setTimeout(() => { // Restore regions
             const saved = lyricsManager.lyrics;
             if (saved.length > 0) {
                 audioManager.clearAllRegions(); 
@@ -47,7 +53,7 @@ uploadLyrics.addEventListener('change', (e) => {
     if (file) {
         const reader = new FileReader();
         reader.onload = (event) => {
-            historyManager.pushState(); // Save state before loading new lyrics
+            historyManager.pushState(); 
             lyricsManager.loadLyricsFromText(event.target.result);
             lyricsManager.saveToStorage();
         };
@@ -60,21 +66,29 @@ uploadLyrics.addEventListener('change', (e) => {
 // Play Button
 btnPlay.addEventListener('click', () => { 
     audioManager.playPause(); 
-    btnPlay.blur(); // Focus removal
+    btnPlay.blur(); 
 });
 
-// Helper untuk Split (digunakan oleh Klik dan Keyboard 'i')
-const doSplit = () => {
-    historyManager.pushState(); // Rekam History
-    syncEngine.split();         // Aksi Split
-    lyricsManager.saveToStorage(); // Simpan
+// Helper Marking (In & Out)
+const doMarkIn = () => {
+    historyManager.pushState();
+    syncEngine.markIn(); 
+    lyricsManager.saveToStorage();
 };
 
-// Split Button (Klik Mouse)
-btnSplit.addEventListener('click', () => { 
-    doSplit(); 
-    btnSplit.blur(); 
-});
+const doMarkOut = () => {
+    historyManager.pushState();
+    syncEngine.markOut();
+    lyricsManager.saveToStorage();
+};
+
+// Listeners Tombol UI
+if (btnMarkIn) {
+    btnMarkIn.addEventListener('click', () => { doMarkIn(); btnMarkIn.blur(); });
+}
+if (btnMarkOut) {
+    btnMarkOut.addEventListener('click', () => { doMarkOut(); btnMarkOut.blur(); });
+}
 
 // Download Button
 btnDownload.addEventListener('click', () => {
@@ -84,46 +98,40 @@ btnDownload.addEventListener('click', () => {
 });
 
 
-// --- C. KEYBOARD SHORTCUTS (UPDATED) ---
+// --- C. KEYBOARD SHORTCUTS ---
 document.addEventListener('keydown', (e) => {
-    // 0. Safety: Abaikan shortcut jika sedang mengetik di input manual
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-        return; 
-    }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
-    // 1. Play / Pause = SPASI
+    // Spasi: Play/Pause
     if (e.code === 'Space') {
-        e.preventDefault(); // Cegah scroll halaman
+        e.preventDefault(); 
         audioManager.playPause();
     }
 
-    // 2. Marking / Split = 'i'
+    // Huruf 'i': Mark IN
     if (e.code === 'KeyI' || e.key === 'i') {
-        doSplit();
+        doMarkIn();
     }
 
-    // 3. Download = Ctrl + S
+    // Huruf 'o': Mark OUT (Gap)
+    if (e.code === 'KeyO' || e.key === 'o') {
+        doMarkOut();
+    }
+
+    // Ctrl+S: Download
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
-        e.preventDefault(); // Cegah Save Page As browser
+        e.preventDefault();
         const data = lyricsManager.lyrics;
-        if (!data || data.length === 0) {
-            alert("Belum ada lirik!");
-        } else {
-            downloadLRC(data, 'karaoke-result.lrc');
-            console.log("Shortcut Ctrl+S: Download dipicu.");
-        }
+        if (!data || data.length === 0) return alert("Belum ada lirik!");
+        downloadLRC(data, 'karaoke-result.lrc');
     }
 
-    // 4. Undo = Ctrl + Z
+    // Undo / Redo
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
-        e.preventDefault();
-        historyManager.undo();
+        e.preventDefault(); historyManager.undo();
     }
-
-    // 5. Redo = Ctrl + Y
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') {
-        e.preventDefault();
-        historyManager.redo();
+        e.preventDefault(); historyManager.redo();
     }
 });
 
@@ -149,6 +157,7 @@ if (btnReset) {
 }
 
 // Global Offset Logic
+// PERBAIKAN DI SINI: Kita hapus deklarasi const btnOffset... karena sudah ada di atas
 function applyGlobalOffset(offset) {
     if (confirm(`Geser semua waktu ${offset > 0 ? 'MAJU' : 'MUNDUR'} ${Math.abs(offset)}s?`)) {
         historyManager.pushState();
@@ -157,13 +166,14 @@ function applyGlobalOffset(offset) {
         lyricsManager.saveToStorage();
     }
 }
+
+// Kita pakai variabel yang sudah dideklarasikan di bagian 2 (DOM ELEMENTS)
 if (btnOffsetMinus) btnOffsetMinus.addEventListener('click', () => { applyGlobalOffset(-0.5); btnOffsetMinus.blur(); });
 if (btnOffsetPlus) btnOffsetPlus.addEventListener('click', () => { applyGlobalOffset(0.5); btnOffsetPlus.blur(); });
 
 
-// 4. CALLBACKS & WIRING (Consumer Logic)
+// 4. CALLBACKS & WIRING
 
-// Delete Line
 lyricsManager.onDelete((id) => {
     historyManager.pushState();
     audioManager.removeRegion(id);
@@ -171,10 +181,8 @@ lyricsManager.onDelete((id) => {
     lyricsManager.saveToStorage();
 });
 
-// Click to Seek
 lyricsManager.onLyricClick((time) => audioManager.seekToTime(time));
 
-// Manual Input Edit
 lyricsManager.onManualChange((id, s, e) => {
     historyManager.pushState();
     lyricsManager.updateLyricById(id, s, e);
@@ -182,14 +190,12 @@ lyricsManager.onManualChange((id, s, e) => {
     lyricsManager.saveToStorage();
 });
 
-// Sync: Region Edit
 audioManager.onRegionChange((id, s, e) => {
     historyManager.pushState();
     lyricsManager.updateLyricById(id, s, e);
     lyricsManager.saveToStorage();
 });
 
-// Sync: Preview Karaoke
 audioManager.onTimeUpdate((time) => {
     const idx = lyricsManager.getIndexAtTime(time);
     if (idx !== -1 && idx !== lyricsManager.activeIndex) {
@@ -198,16 +204,13 @@ audioManager.onTimeUpdate((time) => {
     }
 });
 
-// Sync: Auto-Resync on Seek
+// Auto-Resync
 audioManager.onSeek((time) => {
     syncEngine.resyncIndex(time);
 });
 
-// 5. STARTUP CHECK
-if (lyricsManager.loadFromStorage()) {
-    console.log("Sesi dikembalikan dari LocalStorage.");
-}
+// 5. STARTUP
+if (lyricsManager.loadFromStorage()) console.log("Sesi dikembalikan.");
 
-// Debugging
 window.app = { audioManager, lyricsManager, syncEngine, historyManager };
-console.log('App Ready: v2.2 (New Shortcuts: Space, I, Ctrl+S)');
+console.log('App Ready: v2.4 (Fix Variable Redeclaration)');

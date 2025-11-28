@@ -7,28 +7,20 @@
     
     <style>
         /* --- CSS Dasar (Dark Mode) --- */
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0; padding: 20px; background: #1e1e1e; color: #ecf0f1;
-        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; background: #1e1e1e; color: #ecf0f1; }
         #app { max-width: 1100px; margin: 0 auto; }
 
-        /* --- Toolbar --- */
+        /* Toolbar */
         .toolbar {
             margin-bottom: 20px; padding: 15px; background: #2c3e50;
             border-radius: 8px; display: flex; gap: 15px;
-            align-items: center; flex-wrap: wrap; 
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            align-items: center; flex-wrap: wrap; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
-
         .input-group { display: flex; flex-direction: column; }
-        .input-group label {
-            font-size: 0.75em; color: #aaa; margin-bottom: 3px; font-weight: 600;
-        }
-
+        .input-group label { font-size: 0.75em; color: #aaa; margin-bottom: 3px; font-weight: 600; }
         input[type="file"] { font-size: 0.85em; color: #bdc3c7; max-width: 180px; }
 
-        /* --- Buttons --- */
+        /* Buttons */
         button {
             cursor: pointer; padding: 8px 14px; border: none; border-radius: 4px;
             font-weight: bold; font-size: 0.9em; transition: all 0.2s;
@@ -41,28 +33,27 @@
         #btn-download { background-color: #27ae60; }
         #btn-reset { background-color: #7f8c8d; }
         
-        /* Tombol Split */
-        .btn-split {
-            background-color: #e74c3c; margin-left: auto;
+        /* TOMBOL MARKING BARU */
+        .btn-mark-group { display: flex; gap: 2px; margin-left: auto; }
+        
+        #btn-mark-out {
+            background-color: #8e44ad; /* Ungu */
+            border-top-right-radius: 0; border-bottom-right-radius: 0;
+            padding: 10px 20px; font-size: 1em;
+        }
+        #btn-mark-in {
+            background-color: #e74c3c; /* Merah */
+            border-top-left-radius: 0; border-bottom-left-radius: 0;
             padding: 10px 24px; font-size: 1em; letter-spacing: 1px;
         }
 
-        /* --- Controls --- */
+        /* Controls */
         input[type="range"] { cursor: pointer; accent-color: #3498db; }
-        select {
-            padding: 5px 10px; border-radius: 4px; background: #333;
-            color: white; border: 1px solid #555; cursor: pointer;
-        }
+        select { padding: 5px 10px; border-radius: 4px; background: #333; color: white; border: 1px solid #555; cursor: pointer; }
 
-        /* --- Layout --- */
-        #waveform-container {
-            margin-bottom: 20px; background: #000; border-radius: 8px;
-            height: 128px; overflow: hidden; border: 1px solid #444; position: relative;
-        }
-        #lyrics-container {
-            height: 450px; background: #252525; padding: 10px;
-            border-radius: 8px; overflow-y: auto; border: 1px solid #444;
-        }
+        /* Layout */
+        #waveform-container { margin-bottom: 20px; background: #000; border-radius: 8px; height: 128px; overflow: hidden; border: 1px solid #444; position: relative; }
+        #lyrics-container { height: 450px; background: #252525; padding: 10px; border-radius: 8px; overflow-y: auto; border: 1px solid #444; }
         .lyric-item:hover { background-color: #333 !important; }
         ::-webkit-scrollbar { width: 10px; }
         ::-webkit-scrollbar-track { background: #1e1e1e; }
@@ -82,7 +73,6 @@
 
     <div id="app">
         <div class="toolbar">
-            
             <div class="input-group">
                 <label>1. Audio</label>
                 <input type="file" id="audio-upload" accept="audio/*">
@@ -104,15 +94,12 @@
                 <label>Zoom</label>
                 <input type="range" id="zoom-slider" min="10" max="200" value="50" style="width: 80px;">
             </div>
-
             <div class="input-group">
                 <label>Speed</label>
                 <select id="speed-select">
-                    <option value="0.5">0.5x</option>
-                    <option value="0.75">0.75x</option>
                     <option value="1" selected>1.0x</option>
-                    <option value="1.25">1.25x</option>
-                    <option value="1.5">1.5x</option>
+                    <option value="0.75">0.75x</option>
+                    <option value="0.5">0.5x</option>
                 </select>
             </div>
 
@@ -124,20 +111,20 @@
                 </div>
             </div>
 
-            <button id="btn-split" class="btn-split" title="Tekan 'i' untuk marking">SPLIT (i)</button>
+            <div class="btn-mark-group">
+                <button id="btn-mark-out" title="Tekan 'o' untuk Stop/Gap">OUT (o)</button>
+                <button id="btn-mark-in" title="Tekan 'i' untuk Mulai">IN (i)</button>
+            </div>
         </div>
 
         <div id="waveform-container"></div>
-
         <div id="lyrics-container">
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #666;">
-                <p>Silakan unggah Audio & File Lirik (.txt) untuk memulai.</p>
-                <p style="font-size: 0.9em; margin-top: 10px;">Shortcut: <b>Spasi</b> (Play), <b>i</b> (Marking), <b>Ctrl+S</b> (Download)</p>
+                <p>Silakan unggah Audio & File Lirik (.txt).</p>
+                <p style="font-size: 0.9em; margin-top: 10px;">Shortcut: <b>Spasi</b> (Play), <b>i</b> (Mark In), <b>o</b> (Mark Out)</p>
             </div>
         </div>
     </div>
-
     <script type="module" src="./src/main.js"></script>
-
 </body>
 </html>
