@@ -48,31 +48,34 @@ export class AudioManager {
     // --- ADVANCED CONTROLS (Zoom, Speed, Seek) ---
 
     setZoom(value) {
-        if (this.wavesurfer) {
-            this.wavesurfer.zoom(Number(value));
-        }
+        if (this.wavesurfer) this.wavesurfer.zoom(Number(value));
     }
 
     setPlaybackSpeed(rate) {
-        if (this.wavesurfer) {
-            this.wavesurfer.setPlaybackRate(Number(rate));
-        }
+        if (this.wavesurfer) this.wavesurfer.setPlaybackRate(Number(rate));
     }
 
-    /**
-     * BARU: Melompat ke posisi waktu tertentu (dalam detik)
-     */
     seekToTime(seconds) {
-        if (this.wavesurfer) {
-            this.wavesurfer.setTime(seconds);
-        }
+        if (this.wavesurfer) this.wavesurfer.setTime(seconds);
+    }
+
+    // --- REALTIME LISTENER (BARU) ---
+
+    /**
+     * Melaporkan waktu secara realtime saat audio diputar
+     * Callback dipanggil berkali-kali setiap detik saat play
+     */
+    onTimeUpdate(callback) {
+        if (!this.wavesurfer) return;
+        this.wavesurfer.on('timeupdate', (currentTime) => {
+            callback(currentTime);
+        });
     }
 
     // --- REGION MANAGEMENT ---
 
     addRegion(start, end, id) {
         if (!this.regions) return;
-        
         this.regions.addRegion({
             id: id,
             start: start,

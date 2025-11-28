@@ -7,7 +7,7 @@ export class LyricsManager {
         this.lyrics = [];         
         this.activeIndex = -1;
         this.onDeleteCallback = null;
-        this.onLyricClickCallback = null; // Callback holder baru
+        this.onLyricClickCallback = null;
     }
 
     // --- 1. LOAD DATA ---
@@ -39,25 +39,17 @@ export class LyricsManager {
             el.style.alignItems = 'center';
             el.style.transition = 'all 0.2s ease';
 
-            // HTML Structure: Teks (Klik) + Waktu + Tombol Hapus
+            // HTML Structure
             el.innerHTML = `
                 <span class="text clickable-text" style="
-                    flex: 1; 
-                    padding-right: 10px; 
-                    cursor: pointer; 
-                    user-select: none;
+                    flex: 1; padding-right: 10px; cursor: pointer; user-select: none;
                 " title="Klik untuk lompat ke audio">${lyric.text}</span>
                 
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span class="timecode" style="
-                        color: #7f8c8d; 
-                        font-family: 'Consolas', monospace; 
-                        font-size: 0.85em;
-                        background: #1a1a1a;
-                        padding: 2px 6px;
-                        border-radius: 4px;
-                        min-width: 100px;
-                        text-align: center;
+                        color: #7f8c8d; font-family: 'Consolas', monospace; font-size: 0.85em;
+                        background: #1a1a1a; padding: 2px 6px; border-radius: 4px;
+                        min-width: 100px; text-align: center;
                     ">--:--</span>
 
                     <button class="btn-delete-lyric" style="
@@ -69,14 +61,14 @@ export class LyricsManager {
                 </div>
             `;
 
-            // A. Listener Tombol Hapus
+            // Listener Delete
             const btnDel = el.querySelector('.btn-delete-lyric');
             btnDel.addEventListener('click', (e) => {
                 e.stopPropagation(); 
                 if (this.onDeleteCallback) this.onDeleteCallback(lyric.id);
             });
 
-            // B. BARU: Listener Klik Teks Lirik
+            // Listener Click Text
             const textSpan = el.querySelector('.clickable-text');
             textSpan.addEventListener('click', () => {
                 if (lyric.startTime !== null && this.onLyricClickCallback) {
@@ -88,48 +80,34 @@ export class LyricsManager {
         });
     }
 
-    // --- 3. INTERACTION CALLBACKS ---
-
-    onDelete(callback) {
-        this.onDeleteCallback = callback;
-    }
+    // --- 3. HELPER LOGIC ---
 
     /**
-     * BARU: Mendaftarkan fungsi saat lirik diklik
+     * PENTING: Metode ini yang tadi hilang. 
+     * Digunakan oleh SyncEngine untuk mengambil objek lirik.
      */
-    onLyricClick(callback) {
-        this.onLyricClickCallback = callback;
-    }
-
-    // --- 4. STATE MANAGEMENT ---
-
-    resetLyricTime(id) {
-        const index = this.lyrics.findIndex(item => item.id === id);
-        if (index !== -1) {
-            this.lyrics[index].startTime = null;
-            this.lyrics[index].endTime = null;
-            this.updateTimeDisplay(index);
-            if (this.activeIndex === index) {
-                this.activeIndex = -1;
-                this.highlightActiveLine(-1);
-            }
-        }
-    }
-
-    resetAllLyrics() {
-        this.lyrics.forEach(lyric => {
-            lyric.startTime = null;
-            lyric.endTime = null;
-        });
-        this.render();
-        this.activeIndex = -1;
-    }
-
-    // --- 5. UI UPDATES ---
-
     getLyric(index) {
-        return (index >= 0 && index < this.lyrics.length) ? this.lyrics[index] : null;
+        if (index >= 0 && index < this.lyrics.length) {
+            return this.lyrics[index];
+        }
+        return null;
     }
+
+    getIndexAtTime(seconds) {
+        return this.lyrics.findIndex(lyric => {
+            return lyric.startTime !== null && 
+                   lyric.endTime !== null &&
+                   seconds >= lyric.startTime && 
+                   seconds < lyric.endTime;
+        });
+    }
+
+    // --- 4. CALLBACKS ---
+
+    onDelete(callback) { this.onDeleteCallback = callback; }
+    onLyricClick(callback) { this.onLyricClickCallback = callback; }
+
+    // --- 5. UI UPDATES & STATE ---
 
     highlightActiveLine(activeIndex) {
         const allItems = this.container.querySelectorAll('.lyric-item');
@@ -166,5 +144,27 @@ export class LyricsManager {
             this.lyrics[index].endTime = newEnd;
             this.updateTimeDisplay(index);
         }
+    }
+
+    resetLyricTime(id) {
+        const index = this.lyrics.findIndex(item => item.id === id);
+        if (index !== -1) {
+            this.lyrics[index].startTime = null;
+            this.lyrics[index].endTime = null;
+            this.updateTimeDisplay(index);
+            if (this.activeIndex === index) {
+                this.activeIndex = -1;
+                this.highlightActiveLine(-1);
+            }
+        }
+    }
+
+    resetAllLyrics() {
+        this.lyrics.forEach(lyric => {
+            lyric.startTime = null;
+            lyric.endTime = null;
+        });
+        this.render();
+        this.activeIndex = -1;
     }
 }

@@ -44,7 +44,7 @@ uploadLyrics.addEventListener('change', (e) => {
     }
 });
 
-// B. Playback & Split
+// B. Controls & Split
 btnPlay.addEventListener('click', () => {
     audioManager.playPause();
     btnPlay.blur(); 
@@ -83,7 +83,6 @@ speedSelect.addEventListener('change', (e) => {
 // 4. LOGIKA KOREKSI & NAVIGASI
 // =========================================
 
-// A. Reset All
 if (btnReset) {
     btnReset.addEventListener('click', () => {
         if (confirm('Yakin ingin mereset semua marking?')) {
@@ -95,26 +94,37 @@ if (btnReset) {
     });
 }
 
-// B. Hapus Per Baris
 lyricsManager.onDelete((id) => {
     audioManager.removeRegion(id);
     lyricsManager.resetLyricTime(id);
 });
 
-// C. BARU: Navigasi (Klik Teks Lirik -> Lompat Audio)
 lyricsManager.onLyricClick((time) => {
     audioManager.seekToTime(time);
-    console.log(`Navigasi ke detik: ${time}`);
 });
 
 
 // =========================================
-// 5. SYNC LOGIC
+// 5. SYNC LOGIC & PREVIEW (Highlight Otomatis)
 // =========================================
+
+// A. Edit Dua Arah (Waveform digeser -> Lirik update)
 audioManager.onRegionChange((id, start, end) => {
     lyricsManager.updateLyricById(id, start, end);
 });
 
+// B. PREVIEW KARAOKE (Audio jalan -> Lirik tersorot) - BARU!
+audioManager.onTimeUpdate((currentTime) => {
+    // 1. Cari lirik yang aktif di detik ini
+    const index = lyricsManager.getIndexAtTime(currentTime);
+
+    // 2. Jika ketemu dan berbeda dengan yang sekarang nyala, sorot baru
+    if (index !== -1 && index !== lyricsManager.activeIndex) {
+        lyricsManager.activeIndex = index;
+        lyricsManager.highlightActiveLine(index);
+    }
+});
+
 // Debugging
 window.app = { audioManager, lyricsManager, syncEngine };
-console.log('App Ready: v1.3 (Click-to-Seek Enabled)');
+console.log('App Ready: v1.4 (Karaoke Preview Enabled)');
