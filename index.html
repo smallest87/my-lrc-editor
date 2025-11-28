@@ -27,9 +27,9 @@
             background: #2c3e50;
             border-radius: 8px;
             display: flex;
-            gap: 10px;
+            gap: 15px;
             align-items: center;
-            flex-wrap: wrap; /* Agar responsif di layar kecil */
+            flex-wrap: wrap;
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
 
@@ -39,6 +39,16 @@
             color: #bdc3c7;
         }
 
+        .input-group {
+            display: flex; 
+            flex-direction: column;
+        }
+        .input-group label {
+            font-size: 0.75em; 
+            color: #aaa; 
+            margin-bottom: 3px;
+        }
+
         /* Button Styling */
         button {
             cursor: pointer;
@@ -46,30 +56,31 @@
             border: none;
             border-radius: 4px;
             font-weight: bold;
-            transition: background 0.2s;
-        }
-
-        #btn-play-pause {
-            background-color: #3498db;
+            transition: transform 0.1s, opacity 0.2s;
             color: white;
         }
-        #btn-play-pause:hover { background-color: #2980b9; }
+        button:active { transform: scale(0.98); }
+        button:hover { opacity: 0.9; }
 
-        /* Tombol Split Utama */
+        #btn-play-pause { background-color: #3498db; }
+        
+        /* Tombol Split (Merah) */
         .btn-split {
             background-color: #e74c3c;
-            color: white;
-            font-size: 1em;
             margin-left: auto; /* Dorong ke kanan */
         }
-        .btn-split:active { transform: scale(0.98); }
+
+        /* Tombol Download (Hijau) */
+        #btn-download {
+            background-color: #27ae60; 
+        }
 
         /* Area Waveform */
         #waveform-container {
             margin-bottom: 20px;
             background: #000;
             border-radius: 8px;
-            height: 128px; /* Pastikan tinggi konsisten */
+            height: 128px;
             overflow: hidden;
             border: 1px solid #444;
         }
@@ -84,26 +95,22 @@
             border: 1px solid #444;
         }
 
-        /* Item Lirik (yang akan di-render JS) */
-        .lyric-item {
-            transition: background 0.2s;
-        }
-        .lyric-item:hover {
-            background-color: #333 !important;
-        }
-        /* Scrollbar Styling (Opsional, agar lebih cantik di Chrome) */
+        /* Item Lirik */
+        .lyric-item { transition: background 0.2s; }
+        .lyric-item:hover { background-color: #333 !important; }
+
+        /* Scrollbar */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1e1e1e; }
         ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #777; }
     </style>
 
     <script type="importmap">
     {
-    "imports": {
+      "imports": {
         "wavesurfer.js": "./src/vendor/wavesurfer.esm.js",
         "wavesurfer.js/dist/plugins/regions.esm.js": "./src/vendor/regions.esm.js"
-    }
+      }
     }
     </script>
 </head>
@@ -111,19 +118,21 @@
 
     <div id="app">
         <div class="toolbar">
-            <div style="display: flex; flex-direction: column;">
-                <label style="font-size: 0.8em; color: #aaa;">1. Audio File</label>
+            <div class="input-group">
+                <label>1. Audio File</label>
                 <input type="file" id="audio-upload" accept="audio/*">
             </div>
 
-            <div style="display: flex; flex-direction: column;">
-                <label style="font-size: 0.8em; color: #aaa;">2. Lyrics File (.txt)</label>
+            <div class="input-group">
+                <label>2. Lyrics File (.txt)</label>
                 <input type="file" id="lyrics-upload" accept=".txt">
             </div>
 
             <button id="btn-play-pause">Play / Pause</button>
 
             <button id="btn-split" class="btn-split">SPLIT (Space)</button>
+            
+            <button id="btn-download">⬇ Download LRC</button>
         </div>
 
         <div id="waveform-container"></div>
